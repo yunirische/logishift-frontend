@@ -592,3 +592,35 @@ describe("Shifts demo session projection", () => {
     expect(mockOpenShiftFilePreview).not.toHaveBeenCalled();
   });
 });
+
+describe("Registry duration and readable actions", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetUserInfo.mockReturnValue({ id: 1, tenant_id: 1, role: "admin", full_name: "Администратор" });
+    mockGetAuthToken.mockReturnValue("admin-token");
+    mockApiGet.mockImplementation((endpoint: string) => {
+      if (endpoint === API_ENDPOINTS.TENANT_SETTINGS) return Promise.resolve({timezone:"Europe/Moscow"});
+      if (endpoint.startsWith(`${API_ENDPOINTS.SHIFTS}?`)) return Promise.resolve({ data: [
+        { id: 101, status: "finished", driver_name:"Водитель А", truck_name:"КамАЗ", site_name:"Склад А", start_time:"2026-11-01T08:00:00Z", end_time:"2026-11-01T12:30:00Z", mileage: 125, photo_start_url:"/test-photo" },
+        { id: 102, status: "finished", driver_name:"Водитель Б", truck_name:"МАН", site_name:"Склад Б", start_time:"2026-11-01T08:00:00Z", end_time:"2026-11-02T12:00:00Z" },
+        { id: 103, status: "active", driver_name:"Водитель В", start_time:new Date(Date.now()-28*3600000).toISOString() },
+        { id: 104, status: "finished", is_excluded:true, start_time:"2026-11-01T08:00:00Z", end_time:"2026-11-02T12:00:00Z" },
+      ], total:4 });
+      return Promise.resolve([]);
+    });
+  });
+  it("shows elapsed time and neutral warnings without changing status or controls", async () => {
+    render(<Shifts />);
+    const normal = within((await screen.findByText("#101")).closest("tr")!);
+    expect(normal.getByText("4 ч 30 мин")).toBeInTheDocument();
+    expect(normal.getByText("125 км")).toBeInTheDocument();
+    expect(normal.getByRole("button", {name:"Одометр (старт)"})).toHaveTextContent("Одометр до");
+    expect(normal.getByRole("button", {name:"Редактировать"})).toBeInTheDocument();
+    const long = within(screen.getByText("#102").closest("tr")!);
+    expect(long.getByText("28 ч")).toBeInTheDocument();
+    expect(long.getByText("ЗАВЕРШЕНА")).toBeInTheDocument();
+    expect(long.getByText("Необычная длительность — проверьте")).toBeInTheDocument();
+    expect(within(screen.getByText("#103").closest("tr")!).getByText("Не завершена более 24 ч")).toBeInTheDocument();
+    expect(within(screen.getByText("#104").closest("tr")!).queryByText("Необычная длительность — проверьте")).toBeNull();
+  });
+});

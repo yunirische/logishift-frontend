@@ -1,6 +1,6 @@
 import { useActionDialog } from "./ActionDialog";
 import React, { Suspense, useCallback, useEffect, useState } from "react";
-import { Filter, X, ChevronDown, Download, Lock } from "lucide-react";
+import { Filter, X, ChevronDown, Download, Lock, AlertTriangle } from "lucide-react";
 import { DemoPhotoPreviewDialog } from "./DemoPhotoPreviewDialog";
 import { WorkPhotoViolation } from "./WorkPhotoViolation";
 import { isDemoTenantId } from "../config/demo";
@@ -16,6 +16,7 @@ import { useTenantBillingSummary } from "../hooks/useTenantBillingSummary";
 import { Shift, UserRole } from "../types";
 import { formatForDisplay } from "../utils/dateUtils";
 import { buildShiftQueryString } from "../utils/shiftFilters";
+import { getShiftDuration } from "../utils/shiftDuration";
 
 import DemoSamplePhoto from "./DemoSamplePhoto";
 import type { DemoExampleId } from "../lib/demoExamples";
@@ -107,7 +108,7 @@ const PhotoLink = React.memo(
           className="inline-flex h-8 items-center rounded-full bg-amber-50 px-2 text-[10px] font-semibold text-amber-700"
           title={`${title}: фото недоступно в демо`}
         >
-          Демо
+          {icon} · демо
         </span>
       );
     }
@@ -140,7 +141,7 @@ const PhotoLink = React.memo(
         disabled={isOpening}
         aria-label={title}
         aria-busy={isOpening}
-        className="flex h-8 w-8 items-center justify-center text-slate-400 transition-colors hover:text-[#0a192f]"
+        className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-blue-700"
         title={title}
       >
         {icon}
@@ -639,6 +640,7 @@ const Shifts: React.FC<ShiftsProps> = ({
     const labels: Record<string, string> = {
       active: "АКТИВНА",
       finished: "ЗАВЕРШЕНА",
+      completed: "ЗАВЕРШЕНА",
       cancelled: "ОТМЕНЕНА",
       awaiting_odo_start: "ОЖИДАЕТ СТАРТ",
       awaiting_odo_end: "ОЖИДАЕТ ФИНИШ",
@@ -705,7 +707,7 @@ const Shifts: React.FC<ShiftsProps> = ({
       return "-";
     }
 
-    return mileage.toLocaleString("ru-RU");
+    return mileage.toLocaleString("ru-RU") + " км";
   };
 
   const loadMore = () => {
@@ -736,6 +738,8 @@ const Shifts: React.FC<ShiftsProps> = ({
     setPage(1);
     setShifts([]);
   };
+
+  const durationNow = Date.now();
 
   return (
     <div className="space-y-4">
@@ -986,23 +990,26 @@ const Shifts: React.FC<ShiftsProps> = ({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left">
-            <thead>
+          <table role="table" className="block w-full border-collapse text-left xl:table">
+            <thead role="rowgroup" className="hidden xl:table-header-group">
               <tr className="bg-slate-50/50 text-[9px] font-semibold uppercase tracking-wider text-slate-400">
                 <th className="px-4 py-2">ID смены</th>
                 <th className="px-4 py-2">
                   {isAdmin ? "Водитель" : "Машина"}
                 </th>
-                <th className="hidden px-4 py-2 md:table-cell">Объект</th>
-                <th className="hidden px-4 py-2 md:table-cell">Время</th>
-                <th className="hidden px-4 py-2 md:table-cell">Пробег</th>
+                <th className="px-3 py-2">Объект</th>
+                <th className="px-3 py-2">Время</th>
+                <th className="px-3 py-2">Длительность</th>
+                <th className="px-3 py-2">Пробег</th>
                 <th className="px-4 py-2">Статус</th>
                 <th className="px-4 py-2 text-right">Детали</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-50 text-xs">
+            <tbody role="rowgroup" className="block divide-y divide-slate-200 text-xs xl:table-row-group xl:divide-slate-50">
               {displayShifts.length > 0 ? (
-                displayShifts.map((shift) => (
+                displayShifts.map((shift) => {
+                  const duration = getShiftDuration(shift, durationNow);
+                  return (
                   <React.Fragment key={shift.id}>
                   <tr
                     ref={
@@ -1016,7 +1023,8 @@ const Shifts: React.FC<ShiftsProps> = ({
                         ? `demo-registry-row-${shift.id}`
                         : undefined
                     }
-                    className={`transition-colors hover:bg-indigo-50/10 ${
+                    role="row"
+                    className={`grid grid-cols-2 items-start gap-x-3 gap-y-2 px-3 py-3 transition-colors hover:bg-indigo-50/10 xl:table-row xl:p-0 ${
                       shift.is_excluded ? "bg-slate-50/60 text-slate-500 opacity-75" : ""
                     } ${
                       highlightedDemoShiftId === String(shift.id)
@@ -1024,8 +1032,8 @@ const Shifts: React.FC<ShiftsProps> = ({
                         : ""
                     }`}
                   >
-                    <td className="px-4 py-2">
-                      <span className="font-mono text-xs font-semibold text-slate-600">
+                    <td role="cell" className="order-1 min-w-0 xl:px-3 xl:py-2">
+                      <span className="break-all font-mono text-xs font-semibold text-slate-600">
                         #{shift.id}
                       </span>
                       {shift.is_demo_synthetic && (
@@ -1034,8 +1042,8 @@ const Shifts: React.FC<ShiftsProps> = ({
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-2">
-                      <p className="text-xs font-semibold text-[#1B254B]">
+                    <td role="cell" className="order-3 col-span-2 min-w-0 xl:px-3 xl:py-2">
+                      <p className="break-words text-sm font-semibold text-[#1B254B] xl:text-xs">
                         {isAdmin ? shift.driver_name : shift.truck_name}
                       </p>
                       {isAdmin && (
@@ -1062,16 +1070,23 @@ const Shifts: React.FC<ShiftsProps> = ({
                         </div>
                       )}
                     </td>
-                    <td className="hidden px-4 py-2 text-xs font-medium text-slate-600 md:table-cell">
+                    <td role="cell" className="order-4 col-span-2 min-w-0 break-words text-xs font-medium text-slate-700 xl:px-3 xl:py-2">
+                      <span className="mr-1 text-slate-500 xl:hidden">Объект:</span>
                       {(shift as any).site?.name || shift.site_name || "-"}
                     </td>
-                    <td className="hidden px-4 py-2 font-mono text-[11px] text-slate-500 md:table-cell">
+                    <td role="cell" className="order-5 col-span-2 min-w-0 text-xs tabular-nums text-slate-700 xl:px-3 xl:py-2 xl:text-[11px]">
+                      <span className="mr-1 text-slate-500 xl:hidden">Время:</span>
                       {formatShiftTime(shift)}
                     </td>
-                    <td className="hidden px-4 py-2 font-mono text-[11px] text-slate-500 md:table-cell">
+                    <td role="cell" className="order-6 min-w-0 text-xs font-semibold tabular-nums text-slate-800 xl:px-3 xl:py-2">
+                      <span className="block font-normal text-slate-500 xl:hidden">Длительность</span>
+                      {duration.label}
+                    </td>
+                    <td role="cell" className="order-7 min-w-0 text-xs tabular-nums text-slate-700 xl:px-3 xl:py-2 xl:text-[11px]">
+                      <span className="block text-slate-500 xl:hidden">Пробег</span>
                       {formatMileage((shift as any).mileage)}
                     </td>
-                    <td className="px-4 py-2">
+                    <td role="cell" className="order-2 min-w-0 text-right xl:px-3 xl:py-2 xl:text-left">
                       <span
                         className={`rounded-full border px-2 py-0.5 text-[9px] font-semibold uppercase ${getStatusStyle(
                           shift.status
@@ -1079,9 +1094,15 @@ const Shifts: React.FC<ShiftsProps> = ({
                       >
                         {getStatusLabel(shift.status)}
                       </span>
+                      {isAdmin && duration.warning && (
+                        <p className="mt-1 flex items-start justify-end gap-1 text-left text-xs font-medium leading-snug text-amber-800 xl:justify-start">
+                          <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true"/>
+                          <span>{isDemoMode ? "Демо: " : ""}{duration.warning}</span>
+                        </p>
+                      )}
                     </td>
-                    <td className="px-4 py-2 text-right">
-                      <div className="flex items-center justify-end gap-1">
+                    <td role="cell" className="order-8 col-span-2 min-w-0 xl:px-3 xl:py-2 xl:text-right">
+                      <div className="flex flex-wrap items-center gap-1 xl:justify-end">
                         {shift.is_demo_synthetic
                           ? (
                               Object.entries(
@@ -1106,7 +1127,7 @@ const Shifts: React.FC<ShiftsProps> = ({
                                     }
                                   }}
                                   aria-label={`Проверить демонстрационное фото: ${getDemoPhotoLabel(type)} — ${metadata.fileName}`}
-                                  className="inline-flex min-h-8 items-center justify-center rounded-full bg-amber-50 px-2 text-[10px] font-semibold text-amber-700"
+                                  className="inline-flex min-h-11 items-center justify-center rounded-full bg-amber-50 px-2 text-[10px] font-semibold text-amber-700"
                                   title={`${getDemoPhotoLabel(type)}: ${metadata.fileName}`}
                                 >
                                   {getDemoPhotoLabel(type)}
@@ -1119,7 +1140,7 @@ const Shifts: React.FC<ShiftsProps> = ({
                                 shiftId={shift.id}
                                 type="start"
                                 hasPhoto={Boolean((shift as any).photo_start_url)}
-                                icon="S"
+                                icon="Одометр до"
                                 title="Одометр (старт)"
                                 isDemoMode={isDemoMode}
                                 onError={setPreviewError}
@@ -1128,7 +1149,7 @@ const Shifts: React.FC<ShiftsProps> = ({
                                 shiftId={shift.id}
                                 type="end"
                                 hasPhoto={Boolean((shift as any).photo_end_url)}
-                                icon="F"
+                                icon="Одометр после"
                                 title="Одометр (финиш)"
                                 isDemoMode={isDemoMode}
                                 onError={setPreviewError}
@@ -1137,7 +1158,7 @@ const Shifts: React.FC<ShiftsProps> = ({
                                 shiftId={shift.id}
                                 type="invoice"
                                 hasPhoto={Boolean((shift as any).photo_invoice_url)}
-                                icon="I"
+                                icon="Накладная"
                                 title="Накладная"
                                 isDemoMode={isDemoMode}
                                 onError={setPreviewError}
@@ -1155,10 +1176,11 @@ const Shifts: React.FC<ShiftsProps> = ({
                               }
                               setIsEditModalOpen(true);
                             }}
-                            className="flex h-7 w-7 items-center justify-center text-xs text-slate-400 transition-colors hover:text-[#0a192f]"
+                            type="button"
+                            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-[#0a192f] transition-colors hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-blue-700"
                             title="Редактировать"
                           >
-                            Edit
+                            Редактировать
                           </button>
                         )}
                         {shift.is_demo_synthetic && (
@@ -1171,7 +1193,7 @@ const Shifts: React.FC<ShiftsProps> = ({
                                   : String(shift.id)
                               )
                             }
-                            className="inline-flex min-h-8 items-center rounded-lg border border-slate-200 bg-white px-2.5 text-[10px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
+                            className="inline-flex min-h-11 items-center rounded-lg border border-slate-200 bg-white px-2.5 text-[10px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
                             aria-expanded={
                               expandedDemoShiftId === String(shift.id)
                             }
@@ -1188,9 +1210,10 @@ const Shifts: React.FC<ShiftsProps> = ({
                       <tr
                         id={`demo-shift-details-${shift.id}`}
                         data-testid={`demo-shift-details-${shift.id}`}
-                        className="bg-amber-50/60"
+                        role="row"
+                        className="block bg-amber-50/60 xl:table-row"
                       >
-                        <td colSpan={7} className="px-4 py-4">
+                        <td role="cell" colSpan={8} className="block px-3 py-3 xl:table-cell xl:px-4 xl:py-4">
                           <div className="rounded-xl border border-amber-200 bg-white p-4 text-left shadow-sm">
                             <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                               <div>
@@ -1283,10 +1306,11 @@ const Shifts: React.FC<ShiftsProps> = ({
                       </tr>
                     )}
                   </React.Fragment>
-                ))
+                  );
+                })
               ) : (
-                <tr>
-                  <td colSpan={7} className="py-12 text-center">
+                <tr role="row" className="block xl:table-row">
+                  <td role="cell" colSpan={8} className="block px-3 py-12 text-center xl:table-cell">
                     <h3 className="text-lg font-semibold text-[#1B254B]">
                       {hasActiveFilters ? "Нет данных, соответствующих фильтрам" : "Смен пока нет"}
                     </h3>
