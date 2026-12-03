@@ -1,5 +1,5 @@
 import { useActionDialog } from "./ActionDialog";
-import React, { Suspense, useCallback, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useId, useState } from "react";
 import { Filter, X, ChevronDown, Download, Lock, AlertTriangle } from "lucide-react";
 import { DemoPhotoPreviewDialog } from "./DemoPhotoPreviewDialog";
 import { WorkPhotoViolation } from "./WorkPhotoViolation";
@@ -79,6 +79,7 @@ const PhotoLink = React.memo(
     type,
     hasPhoto,
     icon,
+    desktopLabel,
     title,
     isDemoMode = false,
     onError,
@@ -87,6 +88,7 @@ const PhotoLink = React.memo(
     type: ShiftFileType;
     hasPhoto: boolean;
     icon: string;
+    desktopLabel?: string;
     title: string;
     isDemoMode?: boolean;
     onError: (message: string) => void;
@@ -102,13 +104,20 @@ const PhotoLink = React.memo(
 
     if (!hasPhoto) return null;
 
+    const label = desktopLabel ? (
+      <>
+        <span className="xl:hidden">{icon}</span>
+        <span className="hidden xl:inline">{desktopLabel}</span>
+      </>
+    ) : icon;
+
     if (isDemoMode) {
       return (
         <span
           className="inline-flex h-8 items-center rounded-full bg-amber-50 px-2 text-[10px] font-semibold text-amber-700"
           title={`${title}: фото недоступно в демо`}
         >
-          {icon} · демо
+          {label} · демо
         </span>
       );
     }
@@ -144,7 +153,7 @@ const PhotoLink = React.memo(
         className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-blue-700"
         title={title}
       >
-        {icon}
+        {label}
       </button>
     );
   }
@@ -254,6 +263,7 @@ const Shifts: React.FC<ShiftsProps> = ({
   >(null);
   const [demoHighlightCycle, setDemoHighlightCycle] = useState(0);
   const focusedDemoRowRef = React.useRef<HTMLTableRowElement | null>(null);
+  const columnId = useId();
 
   const user = api.getUserInfo();
   const isAdmin =
@@ -991,18 +1001,18 @@ const Shifts: React.FC<ShiftsProps> = ({
 
         <div className="overflow-x-auto">
           <table role="table" className="block w-full border-collapse text-left xl:table">
-            <thead role="rowgroup" className="hidden xl:table-header-group">
-              <tr className="bg-slate-50/50 text-[9px] font-semibold uppercase tracking-wider text-slate-400">
-                <th className="px-4 py-2">ID смены</th>
-                <th className="px-4 py-2">
+            <thead role="rowgroup" className="sr-only xl:not-sr-only xl:table-header-group">
+              <tr role="row" className="bg-slate-50/50 text-[9px] font-semibold uppercase tracking-wider text-slate-400">
+                <th id={columnId + "-id"} scope="col" role="columnheader" className="px-4 py-2">ID смены</th>
+                <th id={columnId + "-driver"} scope="col" role="columnheader" className="px-4 py-2">
                   {isAdmin ? "Водитель" : "Машина"}
                 </th>
-                <th className="px-3 py-2">Объект</th>
-                <th className="px-3 py-2">Время</th>
-                <th className="px-3 py-2">Длительность</th>
-                <th className="px-3 py-2">Пробег</th>
-                <th className="px-4 py-2">Статус</th>
-                <th className="px-4 py-2 text-right">Детали</th>
+                <th id={columnId + "-site"} scope="col" role="columnheader" className="px-3 py-2">Объект</th>
+                <th id={columnId + "-time"} scope="col" role="columnheader" className="px-3 py-2">Время</th>
+                <th id={columnId + "-duration"} scope="col" role="columnheader" className="px-3 py-2">Длительность</th>
+                <th id={columnId + "-mileage"} scope="col" role="columnheader" className="px-3 py-2">Пробег</th>
+                <th id={columnId + "-status"} scope="col" role="columnheader" className="px-4 py-2">Статус</th>
+                <th id={columnId + "-details"} scope="col" role="columnheader" className="px-4 py-2 text-right">Детали</th>
               </tr>
             </thead>
             <tbody role="rowgroup" className="block divide-y divide-slate-200 text-xs xl:table-row-group xl:divide-slate-50">
@@ -1032,7 +1042,7 @@ const Shifts: React.FC<ShiftsProps> = ({
                         : ""
                     }`}
                   >
-                    <td role="cell" className="order-1 min-w-0 xl:px-3 xl:py-2">
+                    <td role="cell" headers={columnId + "-id"} className="order-1 min-w-0 xl:px-3 xl:py-2">
                       <span className="break-all font-mono text-xs font-semibold text-slate-600">
                         #{shift.id}
                       </span>
@@ -1042,7 +1052,7 @@ const Shifts: React.FC<ShiftsProps> = ({
                         </span>
                       )}
                     </td>
-                    <td role="cell" className="order-3 col-span-2 min-w-0 xl:px-3 xl:py-2">
+                    <td role="cell" headers={columnId + "-driver"} className="order-3 col-span-2 min-w-0 xl:px-3 xl:py-2">
                       <p className="break-words text-sm font-semibold text-[#1B254B] xl:text-xs">
                         {isAdmin ? shift.driver_name : shift.truck_name}
                       </p>
@@ -1070,23 +1080,23 @@ const Shifts: React.FC<ShiftsProps> = ({
                         </div>
                       )}
                     </td>
-                    <td role="cell" className="order-4 col-span-2 min-w-0 break-words text-xs font-medium text-slate-700 xl:px-3 xl:py-2">
+                    <td role="cell" headers={columnId + "-site"} className="order-4 col-span-2 min-w-0 break-words text-xs font-medium text-slate-700 xl:px-3 xl:py-2">
                       <span className="mr-1 text-slate-500 xl:hidden">Объект:</span>
                       {(shift as any).site?.name || shift.site_name || "-"}
                     </td>
-                    <td role="cell" className="order-5 col-span-2 min-w-0 text-xs tabular-nums text-slate-700 xl:px-3 xl:py-2 xl:text-[11px]">
+                    <td role="cell" headers={columnId + "-time"} className="order-5 col-span-2 min-w-0 text-xs tabular-nums text-slate-700 xl:px-3 xl:py-2 xl:text-[11px]">
                       <span className="mr-1 text-slate-500 xl:hidden">Время:</span>
                       {formatShiftTime(shift)}
                     </td>
-                    <td role="cell" className="order-6 min-w-0 text-xs font-semibold tabular-nums text-slate-800 xl:px-3 xl:py-2">
+                    <td role="cell" headers={columnId + "-duration"} className="order-6 min-w-0 text-xs font-semibold tabular-nums text-slate-800 xl:px-3 xl:py-2">
                       <span className="block font-normal text-slate-500 xl:hidden">Длительность</span>
                       {duration.label}
                     </td>
-                    <td role="cell" className="order-7 min-w-0 text-xs tabular-nums text-slate-700 xl:px-3 xl:py-2 xl:text-[11px]">
+                    <td role="cell" headers={columnId + "-mileage"} className="order-7 min-w-0 text-xs tabular-nums text-slate-700 xl:px-3 xl:py-2 xl:text-[11px]">
                       <span className="block text-slate-500 xl:hidden">Пробег</span>
                       {formatMileage((shift as any).mileage)}
                     </td>
-                    <td role="cell" className="order-2 min-w-0 text-right xl:px-3 xl:py-2 xl:text-left">
+                    <td role="cell" headers={columnId + "-status"} className="order-2 min-w-0 text-right xl:px-3 xl:py-2 xl:text-left">
                       <span
                         className={`rounded-full border px-2 py-0.5 text-[9px] font-semibold uppercase ${getStatusStyle(
                           shift.status
@@ -1101,8 +1111,8 @@ const Shifts: React.FC<ShiftsProps> = ({
                         </p>
                       )}
                     </td>
-                    <td role="cell" className="order-8 col-span-2 min-w-0 xl:px-3 xl:py-2 xl:text-right">
-                      <div className="flex flex-wrap items-center gap-1 xl:justify-end">
+                    <td role="cell" headers={columnId + "-details"} className="order-8 col-span-2 min-w-0 xl:px-3 xl:py-2 xl:text-right">
+                      <div className="flex flex-wrap items-center gap-1 xl:min-w-40 xl:justify-end">
                         {shift.is_demo_synthetic
                           ? (
                               Object.entries(
@@ -1136,24 +1146,32 @@ const Shifts: React.FC<ShiftsProps> = ({
                             })
                           : (
                             <>
-                              <PhotoLink
-                                shiftId={shift.id}
-                                type="start"
-                                hasPhoto={Boolean((shift as any).photo_start_url)}
-                                icon="Одометр до"
-                                title="Одометр (старт)"
-                                isDemoMode={isDemoMode}
-                                onError={setPreviewError}
-                              />
-                              <PhotoLink
-                                shiftId={shift.id}
-                                type="end"
-                                hasPhoto={Boolean((shift as any).photo_end_url)}
-                                icon="Одометр после"
-                                title="Одометр (финиш)"
-                                isDemoMode={isDemoMode}
-                                onError={setPreviewError}
-                              />
+                              {(shift.photo_start_url || shift.photo_end_url) && (
+                                <div role="group" aria-label="Фото одометра"
+                                  className="contents xl:inline-flex xl:items-center xl:gap-1 xl:rounded-lg xl:bg-slate-50 xl:px-1">
+                                  <span aria-hidden="true" className="hidden text-[10px] font-medium text-slate-600 xl:inline">Одометр</span>
+                                  <PhotoLink
+                                    shiftId={shift.id}
+                                    type="start"
+                                    hasPhoto={Boolean(shift.photo_start_url)}
+                                    icon="Одометр до"
+                                    desktopLabel="До"
+                                    title="Одометр (старт)"
+                                    isDemoMode={isDemoMode}
+                                    onError={setPreviewError}
+                                  />
+                                  <PhotoLink
+                                    shiftId={shift.id}
+                                    type="end"
+                                    hasPhoto={Boolean(shift.photo_end_url)}
+                                    icon="Одометр после"
+                                    desktopLabel="После"
+                                    title="Одометр (финиш)"
+                                    isDemoMode={isDemoMode}
+                                    onError={setPreviewError}
+                                  />
+                                </div>
+                              )}
                               <PhotoLink
                                 shiftId={shift.id}
                                 type="invoice"
