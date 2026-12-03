@@ -172,14 +172,14 @@ const Objects: React.FC<ObjectsProps> = ({ onShowSiteShifts }) => {
               </button>
             </div>
 
-            <div className="flex justify-between items-start pr-16">
+            <div className="flex items-start">
               <div className="p-2 bg-indigo-50 text-[#0a192f] rounded-lg">
                 <Building size={28} strokeWidth={2} />
               </div>
-              {!s.is_active && <span className="px-3 py-1 rounded-full text-[10px] font-semibold uppercase bg-slate-100 text-slate-500">Неактивен</span>}
             </div>
             
             <h4 className="mt-4 font-bold text-[#1B254B] text-lg">{s.name}</h4>
+            {!s.is_active && <span className="mt-2 inline-flex rounded-full bg-slate-100 px-3 py-1 text-[10px] font-semibold uppercase text-slate-500">Неактивен</span>}
             {s.address && (
               <div className="flex items-center gap-1.5 mt-2 text-xs text-slate-400">
                 <MapPin size={12} />

@@ -151,7 +151,7 @@ const Drivers: React.FC = () => {
       {dialog}
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-2xl font-semibold text-[#1B254B]">Персонал</h2>
+          <h2 className="text-2xl font-semibold text-[#1B254B]">Водители</h2>
           <p className="text-sm text-slate-400 font-medium">Водители и диспетчеры, которые работают со сменами.</p>
         </div>
         <button

@@ -145,6 +145,25 @@ it("resumes existing state and finishes through all proof steps without server w
   expect(mockPostFormData).not.toHaveBeenCalled();
 });
 
+it("leaves no driver toast timeout after showing the manager result", async () => {
+  writeDemoSession(localStorage, { activeShift: initialShift(), finishedShifts: [] });
+  renderEntry();
+  const sample = await screen.findByRole("button", { name: "Использовать образец" });
+  const setTimeoutSpy = vi.spyOn(window, "setTimeout");
+  const clearTimeoutSpy = vi.spyOn(window, "clearTimeout");
+  try {
+    fireEvent.click(sample);
+    await screen.findByTestId("demo-owner-result");
+    const pendingToastTimers = setTimeoutSpy.mock.calls
+      .flatMap(([, delay], index) => delay === 2000 ? [setTimeoutSpy.mock.results[index].value] : [])
+      .filter(id => !clearTimeoutSpy.mock.calls.some(([cleared]) => cleared === id));
+    expect(pendingToastTimers).toHaveLength(0);
+  } finally {
+    setTimeoutSpy.mockRestore();
+    clearTimeoutSpy.mockRestore();
+  }
+});
+
 it("shows the same shift immediately after required proof, with real preview and unchanged event semantics", async () => {
   captureDemoRegistrationHandoff({ explicitEntry: true, search: "?utm_source=yandex&yclid=fixture" });
   const first = renderEntry();

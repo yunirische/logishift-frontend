@@ -119,7 +119,18 @@ export const DriverView: React.FC<DriverViewProps> = ({
     show: boolean;
     message: string;
     type?: "success" | "error";
+    dismissAfterMs?: number;
   }>({ show: false, message: "", type: "success" });
+
+  useEffect(() => {
+    if (!toast.show || toast.dismissAfterMs === undefined) return;
+    const timeoutId = window.setTimeout(
+      () => setToast({ show: false, message: "", type: "success" }),
+      toast.dismissAfterMs
+    );
+    return () => window.clearTimeout(timeoutId);
+  }, [toast]);
+
   const [actionMessage, setActionMessage] = useState<{
     show: boolean;
     message: string;
@@ -661,11 +672,8 @@ export const DriverView: React.FC<DriverViewProps> = ({
           show: true,
           message: "Комментарий сохранен",
           type: "success",
+          dismissAfterMs: 2000,
         });
-        window.setTimeout(
-          () => setToast({ show: false, message: "", type: "success" }),
-          2000
-        );
       } catch (error: any) {
         const errorMsg =
           error?.message || "Не удалось сохранить комментарий";
@@ -674,11 +682,7 @@ export const DriverView: React.FC<DriverViewProps> = ({
           message: errorMsg,
           type: "error",
         });
-        setToast({ show: true, message: errorMsg, type: "error" });
-        window.setTimeout(
-          () => setToast({ show: false, message: "", type: "success" }),
-          3000
-        );
+        setToast({ show: true, message: errorMsg, type: "error", dismissAfterMs: 3000 });
       } finally {
         if (target === "active") {
           setActiveCommentSubmitting(false);
@@ -718,11 +722,7 @@ export const DriverView: React.FC<DriverViewProps> = ({
           message: validation.error,
           type: "error",
         });
-        setToast({ show: true, message: validation.error, type: "error" });
-        window.setTimeout(
-          () => setToast({ show: false, message: "", type: "success" }),
-          3000
-        );
+        setToast({ show: true, message: validation.error, type: "error", dismissAfterMs: 3000 });
         return;
       }
 
@@ -768,11 +768,7 @@ export const DriverView: React.FC<DriverViewProps> = ({
         message,
         type: "info",
       });
-      setToast({ show: true, message, type: "success" });
-      window.setTimeout(
-        () => setToast({ show: false, message: "", type: "success" }),
-        2000
-      );
+      setToast({ show: true, message, type: "success", dismissAfterMs: 2000 });
       return;
     }
     if (typeof shiftId !== "number") return;
@@ -940,16 +936,13 @@ export const DriverView: React.FC<DriverViewProps> = ({
           show: true,
           message: "Смена открыта",
           type: "success",
+          dismissAfterMs: 2000,
         });
         setActionMessage({
           show: true,
           message: "Смена открыта.",
           type: "success",
         });
-        setTimeout(
-          () => setToast({ show: false, message: "", type: "success" }),
-          2000
-        );
         return;
       }
 
@@ -967,16 +960,12 @@ export const DriverView: React.FC<DriverViewProps> = ({
     } catch (error: any) {
       const errorMsg =
         error.response?.data?.error || error.message || "Ошибка старта";
-      setToast({ show: true, message: errorMsg, type: "error" });
+      setToast({ show: true, message: errorMsg, type: "error", dismissAfterMs: 3000 });
       setActionMessage({
         show: true,
         message: errorMsg,
         type: "error",
       });
-      setTimeout(
-        () => setToast({ show: false, message: "", type: "success" }),
-        3000
-      );
     } finally {
       setLoading(false);
     }
@@ -1012,6 +1001,7 @@ export const DriverView: React.FC<DriverViewProps> = ({
               ? "Смена завершена"
               : "Добавьте обязательное демонстрационное фото",
           type: "success",
+          dismissAfterMs: 2000,
         });
         setActionMessage({
           show: true,
@@ -1021,10 +1011,6 @@ export const DriverView: React.FC<DriverViewProps> = ({
               : "Для завершения смены добавьте обязательное демонстрационное фото.",
           type: updated.status === "finished" ? "success" : "info",
         });
-        setTimeout(
-          () => setToast({ show: false, message: "", type: "success" }),
-          2000
-        );
         return;
       }
 
@@ -1047,16 +1033,12 @@ export const DriverView: React.FC<DriverViewProps> = ({
       }
       const errorMsg =
         error.response?.data?.message || error.response?.data?.error || error.message || "Ошибка завершения";
-      setToast({ show: true, message: errorMsg, type: "error" });
+      setToast({ show: true, message: errorMsg, type: "error", dismissAfterMs: 3000 });
       setActionMessage({
         show: true,
         message: errorMsg,
         type: "error",
       });
-      setTimeout(
-        () => setToast({ show: false, message: "", type: "success" }),
-        3000
-      );
     } finally {
       setLoading(false);
     }
@@ -1099,16 +1081,12 @@ export const DriverView: React.FC<DriverViewProps> = ({
 
     const validation = validatePhotoFile(file);
     if ("error" in validation) {
-      setToast({ show: true, message: validation.error, type: "error" });
+      setToast({ show: true, message: validation.error, type: "error", dismissAfterMs: 3000 });
       setActionMessage({
         show: true,
         message: validation.error,
         type: "error",
       });
-      setTimeout(
-        () => setToast({ show: false, message: "", type: "success" }),
-        3000
-      );
       return;
     }
 
@@ -1155,16 +1133,13 @@ export const DriverView: React.FC<DriverViewProps> = ({
           show: true,
           message: "Демонстрационное фото добавлено",
           type: "success",
+          dismissAfterMs: 2000,
         });
         setActionMessage({
           show: false,
           message: "",
           type: "success",
         });
-        window.setTimeout(
-          () => setToast({ show: false, message: "", type: "success" }),
-          2000
-        );
       } catch (error) {
         const errorMsg =
           error instanceof Error
@@ -1196,11 +1171,7 @@ export const DriverView: React.FC<DriverViewProps> = ({
         const errorMsg =
           (errData as any).error ||
           `Ошибка загрузки фото (${uploadRes.status})`;
-        setToast({ show: true, message: errorMsg, type: "error" });
-        setTimeout(
-          () => setToast({ show: false, message: "", type: "success" }),
-          3000
-        );
+        setToast({ show: true, message: errorMsg, type: "error", dismissAfterMs: 3000 });
         return;
       }
 
@@ -1208,11 +1179,8 @@ export const DriverView: React.FC<DriverViewProps> = ({
         show: true,
         message: "Фото загружено",
         type: "success",
+        dismissAfterMs: 2000,
       });
-      setTimeout(
-        () => setToast({ show: false, message: "", type: "success" }),
-        2000
-      );
 
       await refreshCurrentShift({
         silent: true,
@@ -1221,11 +1189,7 @@ export const DriverView: React.FC<DriverViewProps> = ({
     } catch (error: any) {
       const errorMsg =
         error.response?.data?.error || error.message || "Ошибка загрузки фото";
-      setToast({ show: true, message: errorMsg, type: "error" });
-      setTimeout(
-        () => setToast({ show: false, message: "", type: "success" }),
-        3000
-      );
+      setToast({ show: true, message: errorMsg, type: "error", dismissAfterMs: 3000 });
     } finally {
       setLoading(false);
     }
