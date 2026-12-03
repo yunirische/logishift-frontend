@@ -60,7 +60,7 @@ const faqItems = [
   {
     question: "Как водитель начинает смену?",
     answer:
-      "Водитель открывает сервис с телефона, выбирает технику и объект, добавляет необходимые фото и запускает смену.",
+      "Руководитель отправляет ссылку-приглашение. Водитель регистрируется с email и паролем, входит в сервис, выбирает технику и объект. Фото добавляет по требованиям объекта. Устанавливать приложение не нужно.",
   },
   {
     question: "Что видит диспетчер?",
@@ -227,11 +227,11 @@ const LandingView: React.FC = () => {
 
           <section className="grid gap-5 sm:gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(320px,0.95fr)] lg:items-center">
             <div className="max-w-3xl">
-              <h1 className="max-w-4xl text-[28px] font-bold leading-tight tracking-tight text-[#041627] min-[360px]:text-[32px] sm:text-5xl lg:text-6xl">
-                Контроль смен и работы спецтехники
+              <h1 className="max-w-4xl text-[26px] font-bold leading-tight tracking-tight text-[#041627] min-[360px]:text-[30px] sm:text-[40px] lg:text-5xl xl:text-[52px]">
+                Смены спецтехники с часами, фото и документами в одном месте
               </h1>
               <p className="mt-3 max-w-2xl text-base leading-6 text-slate-600 sm:mt-5 sm:text-lg sm:leading-8">
-                Водитель отмечает начало и окончание смены с телефона, фотографирует ход работы, результат и препятствия. В истории смен остаются отработанное время, документы и снимки с подписями.
+                Водители отмечают начало и окончание смены с телефона. Вы видите время работы, фотографии и накладные без разбора переписок и ручного сведения таблиц.
               </p>
               <p className="mt-2 max-w-xl text-sm leading-5 text-slate-600 sm:text-base sm:leading-6">
                 Для постоянных объектов и выездов по разным адресам.
@@ -254,9 +254,18 @@ const LandingView: React.FC = () => {
                 </button>
               </div>
               <div className="mt-2 space-y-1 text-sm leading-5 text-slate-600">
-                <p>До двух машин бесплатно. Без ограничения по времени</p>
+                <p>Бесплатно: 2 единицы техники, 2 водителя, 2 объекта. Без ограничения по времени.</p>
                 <p>Работает в браузере. Установка не нужна.</p>
               </div>
+              <a
+                href={SUPPORT_TELEGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#006497] underline underline-offset-4 hover:text-[#004f79] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                Есть вопрос? Написать в Telegram
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              </a>
             </div>
 
             <LandingShiftFlow />

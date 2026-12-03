@@ -55,7 +55,8 @@ export default function LandingShiftFlow() {
 
         <li>
           <ArrowDown className="mx-auto my-1.5 h-4 w-4 text-[#81c9f5] sm:h-5 sm:w-5" aria-hidden="true" />
-          <p className="mb-2 text-[10px] font-semibold uppercase text-[#a9c4db] sm:text-xs">Водитель · с телефона</p>
+          <p className="text-[10px] font-semibold uppercase text-[#a9c4db] sm:text-xs">Водитель · с телефона</p>
+          <p className="mb-2 mt-1 text-[11px] leading-tight text-[#c3d6e7] sm:text-xs">При первом входе — регистрация по приглашению.</p>
           <ol className="grid grid-cols-3 gap-1.5 sm:gap-3">
             {driverSteps.map(({ label, Icon, color }) => (
               <li key={label} className="flex flex-col items-center gap-1.5 rounded-xl bg-[#142c42] px-1 py-2.5 text-center sm:gap-2 sm:py-3">

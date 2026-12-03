@@ -284,7 +284,7 @@ describe("Landing product copy", () => {
     });
 
     expect(screen.getAllByRole("button", { name: "Начать бесплатно" })).toHaveLength(3);
-    expect(screen.getByText("До двух машин бесплатно. Без ограничения по времени")).toBeInTheDocument();
+    expect(screen.getByText("Бесплатно: 2 единицы техники, 2 водителя, 2 объекта. Без ограничения по времени.")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Открыть демо" }).length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText("Бесплатный тариф включает до 2 машин, 2 водителей и 2 объектов. Для растущего парка доступны тарифы с большими лимитами.")).toBeInTheDocument();
 
@@ -305,10 +305,10 @@ describe("Landing product copy", () => {
     expect(within(tariffSection).getByText("без ограничения по времени")).toBeInTheDocument();
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Контроль смен и работы спецтехники"
+      "Смены спецтехники с часами, фото и документами в одном месте"
     );
     expect(container.textContent).toContain(
-      "Водитель отмечает начало и окончание смены с телефона, фотографирует ход работы, результат и препятствия. В истории смен остаются отработанное время, документы и снимки с подписями."
+      "Водители отмечают начало и окончание смены с телефона. Вы видите время работы, фотографии и накладные без разбора переписок и ручного сведения таблиц."
     );
     const painHeading = screen.getByRole("heading", {
       level: 2,
@@ -335,6 +335,11 @@ describe("Landing product copy", () => {
     const heroHeading = screen.getByRole("heading", { level: 1 });
     const heroSection = heroHeading.closest("section");
     expect(heroSection).not.toBeNull();
+    const heroSupport = within(heroSection!).getByRole("link", { name: "Есть вопрос? Написать в Telegram" });
+    expect(heroSupport).toHaveAttribute("href", SUPPORT_TELEGRAM_URL);
+    expect(heroSupport).toHaveAttribute("target", "_blank");
+    expect(heroSupport).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.getByText("Руководитель отправляет ссылку-приглашение. Водитель регистрируется с email и паролем, входит в сервис, выбирает технику и объект. Фото добавляет по требованиям объекта. Устанавливать приложение не нужно.")).toBeInTheDocument();
     const heroDemoCta = within(heroSection!).getByRole("button", {
       name: "Посмотреть демо",
     });
@@ -362,6 +367,7 @@ describe("Landing product copy", () => {
     expect(within(flow).getByText("Как проходит смена")).toBeInTheDocument();
     expect(within(flow).getByText("Вы задаёте требования к объекту")).toBeInTheDocument();
     expect(within(flow).getByText("Водитель · с телефона")).toBeInTheDocument();
+    expect(within(flow).getByText("При первом входе — регистрация по приглашению.")).toBeInTheDocument();
     expect(within(flow).getByText("Вы получаете готовый результат")).toBeInTheDocument();
     expect(within(flow).getByText("КамАЗ 65115")).toBeInTheDocument();
     expect(within(flow).getByText("Алексей Смирнов · ЖК Северный")).toBeInTheDocument();
