@@ -201,7 +201,7 @@ const LandingView: React.FC = () => {
       <div className="relative overflow-hidden border-b border-slate-200 bg-[radial-gradient(circle_at_top_left,_rgba(119,194,255,0.28),_transparent_32%),linear-gradient(180deg,_#f7f9fc_0%,_#eef2f6_100%)]">
         <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(4,22,39,0.04)_1px,transparent_1px),linear-gradient(rgba(4,22,39,0.04)_1px,transparent_1px)] bg-[size:36px_36px]" />
         <div className="relative mx-auto flex max-w-7xl flex-col px-5 pb-7 pt-3 sm:px-6 sm:pb-12 sm:pt-5 lg:px-10 lg:pb-20">
-          <header className="mb-5 flex items-center justify-between gap-4 sm:mb-10">
+          <header className="mb-3 flex items-center justify-between gap-4 sm:mb-10">
             <BrandLogo
               className="min-w-0"
               loading="eager"
@@ -228,15 +228,15 @@ const LandingView: React.FC = () => {
           <section className="grid gap-5 sm:gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(320px,0.95fr)] lg:items-center">
             <div className="max-w-3xl">
               <h1 className="max-w-4xl text-[26px] font-bold leading-tight tracking-tight text-[#041627] min-[360px]:text-[30px] sm:text-[40px] lg:text-5xl xl:text-[52px]">
-                Смены спецтехники с часами, фото и документами в одном месте
+                Учёт смен спецтехники
               </h1>
-              <p className="mt-3 max-w-2xl text-base leading-6 text-slate-600 sm:mt-5 sm:text-lg sm:leading-8">
-                Водители отмечают начало и окончание смены с телефона. Вы видите время работы, фотографии и накладные без разбора переписок и ручного сведения таблиц.
+              <p className="mt-2 max-w-2xl text-base leading-5 text-slate-600 sm:mt-5 sm:text-lg sm:leading-8">
+                Водитель отмечает смену с телефона. Часы работы, фото и накладные в одном месте.
               </p>
               <p className="mt-2 max-w-xl text-sm leading-5 text-slate-600 sm:text-base sm:leading-6">
                 Для постоянных объектов и выездов по разным адресам.
               </p>
-              <div className="mt-4 flex flex-col gap-2 sm:mt-7 sm:flex-row sm:gap-3">
+              <div className="mt-3 flex flex-col gap-2 sm:mt-7 sm:flex-row sm:gap-3">
                 <button
                   type="button"
                   onClick={openRegister}

@@ -305,10 +305,10 @@ describe("Landing product copy", () => {
     expect(within(tariffSection).getByText("без ограничения по времени")).toBeInTheDocument();
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Смены спецтехники с часами, фото и документами в одном месте"
+      "Учёт смен спецтехники"
     );
     expect(container.textContent).toContain(
-      "Водители отмечают начало и окончание смены с телефона. Вы видите время работы, фотографии и накладные без разбора переписок и ручного сведения таблиц."
+      "Водитель отмечает смену с телефона. Часы работы, фото и накладные в одном месте."
     );
     const painHeading = screen.getByRole("heading", {
       level: 2,
