@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import BrandLogo from "./BrandLogo";
 import { useDemoSession } from "../context/DemoSessionContext";
-import { DemoExampleId, demoExamples, exampleFinish, exampleStart } from "../lib/demoExamples";
+import { DemoExampleId, demoExamples } from "../lib/demoExamples";
 import { DemoFunnelEventType, recordCurrentDemoFunnelEvent } from "../lib/demoFunnelEvents";
 import { createDemoPhotoSample } from "../lib/demoPhotoSample";
 import type { DemoPhotoType } from "../lib/demoSession";
@@ -46,15 +46,15 @@ function Step({ label, detail, state, Icon }: {
   </li>;
 }
 
-function Proof({ label, received, required, Icon }: {
-  label: string; received: boolean; required: boolean; Icon: typeof Camera;
+function Proof({ label, received, Icon }: {
+  label: string; received: boolean; Icon: typeof Camera;
 }) {
   return <div className={"flex min-w-0 items-center gap-1.5 rounded-lg border px-2 py-1.5 " +
     (received ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-slate-50 text-slate-600")}>
     {received ? <CheckCircle2 size={16} className="shrink-0" aria-hidden="true"/> : <Icon size={16} className="shrink-0" aria-hidden="true"/>}
     <div className="min-w-0">
       <p className="text-[11px] font-semibold leading-tight sm:text-xs">{label}</p>
-      <p className="text-[10px] leading-tight">{received ? "Получено" : required ? "Ожидается" : "Не требуется"}</p>
+      <p className="text-[10px] leading-tight">{received ? "Получено" : "Ожидается"}</p>
     </div>
   </div>;
 }
@@ -79,27 +79,31 @@ export default function DemoOverview({ onExploreCabinet, registrationHref, onReg
   // Older saved examples retain the original object name in every view.
   const siteName = shift?.siteName ?? example.site;
   const done = shift?.status === "finished";
-  const preview = !shift;
-  const hasPhoto = preview || !!shift?.workSampleAdded;
+  const waiting = !shift;
+  const otherActiveShift = !!activeShift && !shift;
+  const hasPhoto = !!shift?.workSampleAdded;
   const odometer = shift?.odometerRequired ?? wantOdometer;
   const invoice = shift?.invoiceRequired ?? wantInvoice;
-  const start = shift?.startedAt || exampleStart().toISOString();
-  const end = shift ? shift.finishedAt : exampleFinish(start).toISOString();
+  const start = shift?.startedAt ?? "";
+  const end = done ? shift?.finishedAt : null;
   const minutes = end ? Math.max(0, Math.round((Date.parse(end) - Date.parse(start)) / 60000)) : 0;
   const duration = minutes % 60 ? Math.floor(minutes / 60) + " ч " + minutes % 60 + " мин" : Math.floor(minutes / 60) + " ч";
   const awaiting: DemoPhotoType | null = shift?.status === "awaiting_odo_start" ? "start" :
     shift?.status === "awaiting_odo_end" ? "end" : shift?.status === "awaiting_invoice" ? "invoice" : null;
-  const startProof = preview ? odometer : !!shift?.photos.start;
-  const endProof = preview ? odometer : !!shift?.photos.end;
-  const invoiceProof = preview ? invoice : !!shift?.photos.invoice;
+  const startProof = !!shift?.photos.start;
+  const endProof = !!shift?.photos.end;
+  const invoiceProof = !!shift?.photos.invoice;
   const readyToWork = !!shift && shift.status !== "awaiting_odo_start";
   const closeRequested = !!shift && (done || awaiting === "end" || awaiting === "invoice");
   const activeCount = 1 + (readyToWork && !done ? 1 : 0);
-  const ActionIcon = preview ? PlayCircle : done ? RotateCcw : awaiting || !hasPhoto ? Camera : CheckCircle2;
-  const action = preview ? "Начать смену" : done ? "Повторить демонстрацию" :
+  const ActionIcon = waiting ? PlayCircle : done ? RotateCcw : awaiting || !hasPhoto ? Camera : CheckCircle2;
+  const action = waiting ? "Начать смену" : done ? "Повторить демонстрацию" :
     awaiting === "start" ? "Добавить одометр до" : awaiting === "end" ? "Добавить одометр после" :
     awaiting === "invoice" ? "Добавить накладную" : !hasPhoto ? "Добавить образец фото" : "Завершить смену";
   const locked = !!activeShift || busy;
+  const ownerStatus = waiting ? "Ожидает начала смены" : done ? "Завершена" :
+    awaiting === "start" ? "Ожидает одометр до" : awaiting === "end" ? "Ожидает одометр после" :
+    awaiting === "invoice" ? "Ожидает накладную" : "На смене";
 
   useEffect(() => {
     mounted.current = true;
@@ -150,11 +154,12 @@ export default function DemoOverview({ onExploreCabinet, registrationHref, onReg
     if (!shift) {
       if (activeShift) return;
       observe("demo_driver_scenario_requested");
-      startDemoShift({
+      const started = startDemoShift({
         exampleId: key, driverId: null, driverName: "Алексей Смирнов",
         truckId: key, truckName: example.truck, siteId: key, siteName: example.site,
         odometerRequired: odometer, invoiceRequired: invoice,
       });
+      if (!started) setError("Не удалось начать демосмену. Повторите попытку.");
     } else if (done) {
       setWantOdometer(odometer);
       setWantInvoice(invoice);
@@ -181,12 +186,12 @@ export default function DemoOverview({ onExploreCabinet, registrationHref, onReg
   return <main className="min-h-screen bg-[#f3f6fa] text-[#0a192f]" data-testid="demo-overview">
     <header className="border-b border-slate-200 bg-white">
       <nav className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
-        <BrandLogo className="w-20 shrink-0 sm:w-32" imageClassName="block h-auto w-full"/>
-        <div className="flex min-w-0 items-center gap-2 whitespace-nowrap text-[11px] font-semibold sm:text-sm">
+        <BrandLogo className="w-16 shrink-0 sm:w-32" imageClassName="block h-auto w-full"/>
+        <div className="flex min-w-0 items-center gap-1.5 text-[11px] font-semibold sm:gap-2 sm:text-sm">
           <button type="button" onClick={onExploreCabinet} disabled={busy}
-            className="rounded-lg px-1 py-2 text-slate-700 hover:text-blue-700 disabled:opacity-50 sm:px-3">Изучить кабинет</button>
+            className="min-h-10 max-w-[108px] rounded-lg border border-[#00658d] bg-white px-2 py-1.5 leading-tight text-[#00658d] hover:bg-sky-50 disabled:opacity-50 sm:max-w-none sm:px-3">Кабинет руководителя</button>
           <a href={registrationHref} onClick={onRegistrationClick}
-            className="rounded-lg bg-[#00658d] px-2.5 py-2 text-white hover:bg-[#005578] sm:px-4">Начать бесплатно</a>
+            className="inline-flex min-h-10 items-center whitespace-nowrap rounded-lg bg-[#00658d] px-2.5 py-2 text-white hover:bg-[#005578] sm:px-4">Начать бесплатно</a>
         </div>
       </nav>
     </header>
@@ -196,7 +201,7 @@ export default function DemoOverview({ onExploreCabinet, registrationHref, onReg
         <h1 className="text-xl font-bold leading-tight tracking-tight sm:text-3xl">Одна смена — две стороны</h1>
         <span className="hidden rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 sm:inline-block">Демо · тестовые данные</span>
       </div>
-      <p className="mt-1 text-xs leading-snug text-slate-600 sm:text-sm">Водитель работает с телефона. Вы контролируете время, фото и документы.</p>
+      <p className="mt-1 text-xs leading-snug text-slate-600 sm:text-sm">Начните демосмену в карточке водителя. Смотрите, как меняется результат у руководителя.</p>
 
       <div className="my-2.5 sm:my-3">
         <select aria-label="Пример работы" value={key} disabled={locked} onChange={e => choose(e.target.value as DemoExampleId)}
@@ -250,11 +255,6 @@ export default function DemoOverview({ onExploreCabinet, registrationHref, onReg
             <p className="font-bold leading-tight sm:text-base">{example.job}</p>
             <p className="mt-1 flex items-start gap-1.5 text-xs leading-tight text-slate-600"><Truck size={15} className="shrink-0 text-slate-500" aria-hidden="true"/>{example.truck}</p>
             <p className="mt-1 flex items-start gap-1.5 text-xs leading-tight text-slate-600"><MapPin size={15} className="shrink-0 text-slate-500" aria-hidden="true"/><span><strong>Объект:</strong> {siteName}</span></p>
-            <p className="mt-1.5 text-xs leading-snug text-slate-700">
-              {example.mobile
-                ? "Разные адреса? Создайте объект по виду работ. Адрес необязателен."
-                : "Постоянная площадка? Создайте объект с названием и, при необходимости, адресом."}
-            </p>
           </div>
 
           <ol className="grid grid-cols-3 gap-1.5 sm:block sm:space-y-1.5" aria-label="Действия водителя">
@@ -266,10 +266,14 @@ export default function DemoOverview({ onExploreCabinet, registrationHref, onReg
               detail={done ? "Время и документы зафиксированы" : awaiting === "end" ? "Ожидается одометр после" : awaiting === "invoice" ? "Ожидается накладная" : "Часы и необходимые документы"}/>
           </ol>
 
-          <button type="button" disabled={busy || (!shift && !!activeShift)} onClick={act}
-            className="mt-2.5 flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#0a192f] px-2.5 py-2 text-xs font-bold text-white hover:bg-[#18334e] disabled:opacity-50 sm:mt-3 sm:min-h-11 sm:text-sm">
+          <button type="button" disabled={busy || otherActiveShift} onClick={act}
+            className="mt-2.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#00658d] px-2.5 py-2 text-sm font-bold text-white hover:bg-[#005578] disabled:opacity-50 sm:mt-3">
             <ActionIcon size={18} aria-hidden="true"/>{busy ? "Подготовка образца…" : action}
           </button>
+          {otherActiveShift && <p className="mt-2 text-xs text-slate-600">В кабинете уже есть незавершённая демосмена. Продолжите её в кабинете руководителя.</p>}
+          {shift && <p className="mt-2 text-xs font-medium text-slate-700 md:hidden" aria-live="polite">
+            Руководитель: {ownerStatus}{hasPhoto ? " · Фото получено" : ""}{done ? " · " + duration : ""}
+          </p>}
           {error && <p role="alert" className="mt-2 text-xs text-red-700">{error}</p>}
         </section>
 
@@ -297,9 +301,9 @@ export default function DemoOverview({ onExploreCabinet, registrationHref, onReg
 
           <div aria-live="polite" className="mt-2 rounded-lg border border-slate-200 p-2.5 sm:mt-0 sm:p-3">
             <div className="flex flex-wrap items-center justify-between gap-1">
-              <h3 className="text-xs font-bold sm:text-sm">{preview ? "Пример готового отчёта" : "Ваша демосмена"}</h3>
-              <span className={"rounded-full px-2 py-1 text-[10px] font-semibold " + (preview || done || readyToWork ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800")}>
-                {preview || done ? "Завершена" : awaiting === "start" ? "Ожидает одометр" : closeRequested ? "Ожидает документы" : "На смене"}
+              <h3 className="text-xs font-bold sm:text-sm">Ваша демосмена</h3>
+              <span className={"rounded-full px-2 py-1 text-[10px] font-semibold " + (waiting ? "bg-slate-100 text-slate-700" : done || !awaiting ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800")}>
+                {ownerStatus}
               </span>
             </div>
 
@@ -307,24 +311,26 @@ export default function DemoOverview({ onExploreCabinet, registrationHref, onReg
               <div className="min-w-0">
                 <p className="text-sm font-bold leading-tight sm:text-base">{example.truck}</p>
                 <p className="mt-0.5 flex items-center gap-1 text-[11px] leading-tight text-slate-600"><User size={12} className="shrink-0" aria-hidden="true"/>Алексей Смирнов · {siteName}</p>
-                <p className="mt-1 flex items-center gap-1.5 text-xs font-medium tabular-nums"><Clock3 size={13} aria-hidden="true"/>{time(start)}{end ? " – " + time(end) : ""}</p>
-                <p className="text-[10px] text-slate-500">Условное время · МСК</p>
+                {readyToWork && <>
+                  <p className="mt-1 flex items-center gap-1.5 text-xs font-medium tabular-nums"><Clock3 size={13} aria-hidden="true"/>{time(start)}{end ? " – " + time(end) : ""}</p>
+                  <p className="text-[10px] text-slate-500">Условное время · МСК</p>
+                </>}
               </div>
-              <div className="shrink-0 text-right">
+              {!waiting && <div className="shrink-0 text-right">
                 <p className="text-[10px] font-medium text-slate-500">{end ? "Отработано" : "Учёт времени"}</p>
                 {end ? <p className="text-lg font-extrabold leading-none tabular-nums text-emerald-700 sm:text-3xl">{duration}</p> :
                   <p className="text-sm font-bold text-[#00658d]">{awaiting === "start" ? "Ожидание" : closeRequested ? "Завершение" : "Идёт смена"}</p>}
-              </div>
+              </div>}
             </div>
 
-            <div className="mt-2 grid grid-cols-2 gap-1.5 sm:mt-3 sm:grid-cols-4" aria-label="Контроль подтверждений">
-              <Proof label="Фотоотчёт" received={hasPhoto} required Icon={Camera}/>
-              <Proof label="Одометр до" received={startProof} required={odometer} Icon={Gauge}/>
-              <Proof label="Одометр после" received={endProof} required={odometer} Icon={Gauge}/>
-              <Proof label="Накладная" received={invoiceProof} required={invoice} Icon={FileText}/>
-            </div>
+            {waiting ? <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">Начните смену в карточке водителя. Здесь появятся время и подтверждения.</p> : <div className={"mt-2 grid gap-1.5 sm:mt-3 " + (odometer ? invoice ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2 sm:grid-cols-3" : invoice ? "grid-cols-2" : "grid-cols-1")} aria-label="Контроль подтверждений">
+              <Proof label="Фотоотчёт" received={hasPhoto} Icon={Camera}/>
+              {odometer && <Proof label="Одометр до" received={startProof} Icon={Gauge}/>}
+              {odometer && <Proof label="Одометр после" received={endProof} Icon={Gauge}/>}
+              {invoice && <Proof label="Накладная" received={invoiceProof} Icon={FileText}/>}
+            </div>}
 
-            {hasPhoto ? <figure className="mt-2 flex min-w-0 items-center gap-2 overflow-hidden rounded-lg border border-slate-200 bg-slate-50 sm:mt-3 sm:gap-3">
+            {!waiting && (hasPhoto ? <figure className="mt-2 flex min-w-0 items-center gap-2 overflow-hidden rounded-lg border border-slate-200 bg-slate-50 sm:mt-3 sm:gap-3">
               <img src={"/demo-samples/" + key + ".webp"} alt={example.caption} className="h-[74px] w-[40%] shrink-0 object-cover sm:h-[104px] sm:w-[44%]"/>
               <figcaption className="min-w-0 py-1.5 pr-2">
                 <p className="flex items-center gap-1 text-[10px] font-semibold text-emerald-700 sm:text-xs"><CheckCircle2 size={14} className="shrink-0" aria-hidden="true"/>Фото работы получено</p>
@@ -337,12 +343,18 @@ export default function DemoOverview({ onExploreCabinet, registrationHref, onReg
                 <p className="text-xs font-semibold sm:text-sm">Ожидается фото работы</p>
                 <p className="text-[11px] text-slate-600">Снимок и подпись появятся здесь после действия водителя.</p>
               </div>
-            </div>}
+            </div>)}
           </div>
 
           <p className="order-2 mt-2 flex items-start gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-2 text-xs font-medium leading-snug text-emerald-900 sm:order-none sm:text-sm">
             <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden="true"/>
             {example.benefit}
+          </p>
+
+          <p className="order-2 mt-2 text-[11px] leading-snug text-slate-600 sm:order-none sm:text-xs">
+            {example.mobile
+              ? "Разные адреса? Создайте объект по виду работ. Адрес необязателен."
+              : "Постоянная площадка? Создайте объект с названием и, при необходимости, адресом."}
           </p>
 
           <div className="order-3 mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] font-semibold text-slate-700 sm:order-none sm:mt-3 sm:text-xs">
@@ -353,7 +365,11 @@ export default function DemoOverview({ onExploreCabinet, registrationHref, onReg
           </div>
         </section>
       </div>
-      <p className="mt-2 text-center text-[10px] leading-tight text-slate-500 sm:text-xs">В демо используются образцы фото и условное время. Реальные смены не создаются.</p>
+      {done && <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3">
+        <p className="text-xs font-semibold text-slate-700 sm:text-sm">Попробуйте на своей технике</p>
+        <a href={registrationHref} onClick={onRegistrationClick} className="inline-flex min-h-11 items-center rounded-lg bg-[#00658d] px-3 py-2 text-sm font-semibold text-white hover:bg-[#005578]">Начать бесплатно</a>
+      </div>}
+      <p className="mt-2 text-center text-xs leading-snug text-slate-600">В демо используются образцы фото и условное время. Реальные смены не создаются.</p>
     </div>
   </main>;
 }
