@@ -348,6 +348,7 @@ describe("Dashboard density and preserved behavior", () => {
     expect(comesBefore(action, active)).toBe(true);
     expect(comesBefore(active, limits)).toBe(true);
     expect(screen.queryByText("Начните работу за 4 шага")).not.toBeInTheDocument();
+    expect(screen.queryByText("Что видно диспетчеру")).not.toBeInTheDocument();
     expect(screen.getByText("Иван Петров — КАМАЗ — Карьер")).toBeInTheDocument();
     expect(screen.getByText("В работе")).toBeInTheDocument();
   });
@@ -375,6 +376,8 @@ describe("Dashboard density and preserved behavior", () => {
     for (const label of ["Машины", "Водители", "Объекты"]) expect(screen.getByText(label)).toBeInTheDocument();
     const full = screen.getAllByText("2 / 2");
     expect(full).toHaveLength(2);
+    expect(screen.getAllByText("Лимит достигнут")).toHaveLength(2);
+    expect(screen.queryByText("Близко к лимиту")).not.toBeInTheDocument();
     for (const value of full) {
       expect(value).toHaveClass("text-orange-500");
       const progress = value.parentElement!.nextElementSibling!.firstElementChild;
@@ -383,6 +386,17 @@ describe("Dashboard density and preserved behavior", () => {
     }
     expect(screen.getByText("1 / 2")).toHaveClass("text-slate-800");
     expect(screen.getByText("Старт")).toBeInTheDocument();
+  });
+
+  it("labels resources approaching a limit without reporting it as reached", async () => {
+    mockGetAnalyticsUsage.mockResolvedValue({
+      ...usage,
+      trucks: { current: 8, limit: 10, utilization_percent: 80 },
+    });
+    render(<Dashboard onNavigate={vi.fn()} />);
+    expect(await screen.findByText("8 / 10")).toHaveClass("text-orange-500");
+    expect(screen.getByText("Близко к лимиту")).toBeVisible();
+    expect(screen.getAllByText("Лимит достигнут")).toHaveLength(1);
   });
 
   it.each([-1, 0])("preserves the %s limit state", async (limit) => {

@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { cloneElement } from "react";
 import { TrendsChart } from "../TrendsChart";
 import { AnalyticsTrend } from "../../../types";
 
@@ -13,7 +14,12 @@ vi.mock("recharts", () => ({
   XAxis: () => null,
   YAxis: () => null,
   CartesianGrid: () => null,
-  Tooltip: () => null,
+  Tooltip: ({ content }: { content: React.ReactElement }) =>
+    cloneElement(content, {
+      active: true,
+      label: "2026-07-26",
+      payload: [{ name: "hours", value: 4.5 }],
+    }),
   Cell: () => null,
 }));
 
@@ -67,5 +73,24 @@ describe("TrendsChart sparse demo data", () => {
     expect(
       screen.queryByText("Недостаточно данных для динамики")
     ).not.toBeInTheDocument();
+  });
+
+  it("keeps the empty state when an ordinary account has no trends", () => {
+    render(<TrendsChart data={[]} days={30} />);
+
+    expect(screen.getByText("Нет данных за выбранный период")).toBeVisible();
+    expect(screen.queryByTestId("analytics-trends-chart")).not.toBeInTheDocument();
+  });
+
+  it("switches the active metric and renders fractional hours without rounding to whole hours", () => {
+    render(<TrendsChart data={[trend("2026-07-26")]} days={30} />);
+
+    const shifts = screen.getByRole("button", { name: "Смены" });
+    const hours = screen.getByRole("button", { name: "Часы" });
+    expect(shifts).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(hours);
+    expect(hours).toHaveAttribute("aria-pressed", "true");
+    expect(shifts).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText("4 ч 30 мин", { exact: true })).toBeVisible();
   });
 });

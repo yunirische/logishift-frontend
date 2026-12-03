@@ -11,6 +11,7 @@ import {
 } from "recharts";
 import { AnalyticsTrend, TrendMetric } from "../../types";
 import { TrendingUp, AlertCircle, RefreshCw } from "lucide-react";
+import { formatWorkedHours } from "../../utils/shiftDuration";
 
 interface TrendsChartProps {
   data: AnalyticsTrend[];
@@ -34,8 +35,8 @@ const METRIC_CONFIG = {
     label: "Часы",
     key: "hours_worked" as const,
     color: "fill-[#152238]",
-    unit: " ч",
-    formatValue: (v: number) => v.toString(),
+    unit: "",
+    formatValue: formatWorkedHours,
   },
   salary: {
     label: "Зарплата",
@@ -83,13 +84,9 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   const metric = data.name as keyof typeof METRIC_CONFIG;
   const config = METRIC_CONFIG[metric];
 
-  // Smart precision: no decimals for counts/hours, 2 decimals for salary
-  let displayValue: string;
-  if (metric === "salary") {
-    displayValue = config.formatValue(data.value);
-  } else {
-    displayValue = Math.round(data.value).toString();
-  }
+  const displayValue = metric === "shifts"
+    ? Math.round(data.value).toString()
+    : config.formatValue(data.value);
 
   return (
     <div className="bg-white rounded-xl shadow-lg border border-slate-100 px-4 py-3">
@@ -217,7 +214,7 @@ export const TrendsChart: React.FC<TrendsChartProps> = ({
   return (
     <div className="bg-white rounded-lg shadow-sm p-4">
       {/* Header with icon and metric tabs */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <div className="p-2 bg-[#0a192f]/10 rounded-lg">
             <TrendingUp className="w-5 h-5 text-[#0a192f]" />
@@ -226,12 +223,13 @@ export const TrendsChart: React.FC<TrendsChartProps> = ({
         </div>
 
         {/* Metric tabs - full width stretch, positioned above chart */}
-        <div className="flex bg-slate-100 rounded-lg p-1">
+        <div className="grid grid-cols-3 rounded-lg bg-slate-100 p-1 sm:flex">
           {(Object.keys(METRIC_CONFIG) as TrendMetric[]).map((metric) => (
             <button
               key={metric}
               onClick={() => setSelectedMetric(metric)}
-              className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
+              aria-pressed={selectedMetric === metric}
+              className={`rounded-md px-2 py-2 text-sm font-medium transition-all sm:px-4 ${
                 selectedMetric === metric
                   ? "bg-white text-[#0a192f] shadow-sm"
                   : "text-slate-600 hover:text-slate-900"

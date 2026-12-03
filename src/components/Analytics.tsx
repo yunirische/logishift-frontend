@@ -325,98 +325,92 @@ const Analytics: React.FC = () => {
           </div>
         )}
         <ErrorBoundary onReset={handleRetryAll}>
-          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
-          {/* Row 1: Usage cards (3 columns) */}
-          {usageLoading ? (
-            // Loading skeletons for usage cards
-            <>
-              <div className="bg-white rounded-lg shadow-sm p-4 min-h-[160px] animate-pulse">
-                <div className="h-6 bg-slate-200 rounded w-1/3 mb-4"></div>
-                <div className="h-10 bg-slate-200 rounded w-1/2 mb-2"></div>
-                <div className="h-4 bg-slate-200 rounded w-1/4"></div>
-              </div>
-              <div className="bg-white rounded-lg shadow-sm p-4 min-h-[160px] animate-pulse">
-                <div className="h-6 bg-slate-200 rounded w-1/3 mb-4"></div>
-                <div className="h-10 bg-slate-200 rounded w-1/2 mb-2"></div>
-                <div className="h-4 bg-slate-200 rounded w-1/4"></div>
-              </div>
-              <div className="bg-white rounded-lg shadow-sm p-4 min-h-[160px] animate-pulse">
-                <div className="h-6 bg-slate-200 rounded w-1/3 mb-4"></div>
-                <div className="h-10 bg-slate-200 rounded w-1/2 mb-2"></div>
-                <div className="h-4 bg-slate-200 rounded w-1/4"></div>
-              </div>
-            </>
-          ) : usageError ? (
-            <div className="col-span-full lg:col-span-3 bg-white rounded-lg shadow-sm p-4">
-              <p className="text-red-600 text-center">{usageError}</p>
-              <button
-                onClick={fetchUsage}
-                className="mx-auto mt-4 flex items-center gap-2 px-4 py-2 bg-[#0a192f] text-white rounded-lg hover:bg-[#152238]"
-              >
-                Попробовать снова
-              </button>
+          <div className="space-y-4">
+            <div className="min-w-0 max-w-[1120px]">
+              <TrendsChart
+                data={trendsData}
+                days={selectedDays}
+                isLoading={trendsLoading}
+                error={trendsError}
+                onRetry={fetchTrends}
+                showLowDataState={isDemoMode}
+              />
             </div>
-          ) : !usageData ? (
-            // Fallback: show skeleton if data is missing (null/undefined)
-            <>
-              <div className="bg-white rounded-lg shadow-sm p-4 min-h-[160px] animate-pulse">
-                <div className="h-6 bg-slate-200 rounded w-1/3 mb-4"></div>
-                <div className="h-10 bg-slate-200 rounded w-1/2 mb-2"></div>
-                <div className="h-4 bg-slate-200 rounded w-1/4"></div>
-              </div>
-              <div className="bg-white rounded-lg shadow-sm p-4 min-h-[160px] animate-pulse">
-                <div className="h-6 bg-slate-200 rounded w-1/3 mb-4"></div>
-                <div className="h-10 bg-slate-200 rounded w-1/2 mb-2"></div>
-                <div className="h-4 bg-slate-200 rounded w-1/4"></div>
-              </div>
-              <div className="bg-white rounded-lg shadow-sm p-4 min-h-[160px] animate-pulse">
-                <div className="h-6 bg-slate-200 rounded w-1/3 mb-4"></div>
-                <div className="h-10 bg-slate-200 rounded w-1/2 mb-2"></div>
-                <div className="h-4 bg-slate-200 rounded w-1/4"></div>
-              </div>
-            </>
-          ) : (
-            <>
-              <UsageCard
-                title="Грузовики"
-                icon={Truck}
-                usage={usageData.trucks}
-              />
-              <UsageCard
-                title="Водители"
-                icon={Users}
-                usage={usageData.drivers}
-              />
-              <UsageCard
-                title="Объекты"
-                icon={Building2}
-                usage={usageData.sites}
-              />
-            </>
-          )}
-
-          {/* Row 2: Trends chart (full width) */}
-          <div className="lg:col-span-2 xl:col-span-3">
-            <TrendsChart
-              data={trendsData}
-              days={selectedDays}
-              isLoading={trendsLoading}
-              error={trendsError}
-              onRetry={fetchTrends}
-              showLowDataState={isDemoMode}
-            />
-          </div>
-
-          {/* Row 3: Driver rankings (full width) */}
-          <div className="lg:col-span-2 xl:col-span-3">
             <DriverRankings days={selectedDays} />
-          </div>
-
-          {/* Row 4: Insights panel (full width) */}
-          <div className="lg:col-span-2 xl:col-span-3">
             <InsightsPanel days={selectedDays} />
+            <section aria-labelledby="analytics-limits-heading">
+              <h3 id="analytics-limits-heading" className="mb-2 text-sm font-semibold text-slate-700">Использование лимитов</h3>
+              <div className="grid gap-3 md:grid-cols-3">
+                {usageLoading ? (
+                  // Loading skeletons for usage cards
+                  <>
+                    <div className="bg-white rounded-lg shadow-sm p-4 min-h-[160px] animate-pulse">
+                      <div className="h-6 bg-slate-200 rounded w-1/3 mb-4"></div>
+                      <div className="h-10 bg-slate-200 rounded w-1/2 mb-2"></div>
+                      <div className="h-4 bg-slate-200 rounded w-1/4"></div>
+                    </div>
+                    <div className="bg-white rounded-lg shadow-sm p-4 min-h-[160px] animate-pulse">
+                      <div className="h-6 bg-slate-200 rounded w-1/3 mb-4"></div>
+                      <div className="h-10 bg-slate-200 rounded w-1/2 mb-2"></div>
+                      <div className="h-4 bg-slate-200 rounded w-1/4"></div>
+                    </div>
+                    <div className="bg-white rounded-lg shadow-sm p-4 min-h-[160px] animate-pulse">
+                      <div className="h-6 bg-slate-200 rounded w-1/3 mb-4"></div>
+                      <div className="h-10 bg-slate-200 rounded w-1/2 mb-2"></div>
+                      <div className="h-4 bg-slate-200 rounded w-1/4"></div>
+                    </div>
+                  </>
+                ) : usageError ? (
+                  <div className="col-span-full bg-white rounded-lg shadow-sm p-4">
+                    <p className="text-red-600 text-center">{usageError}</p>
+                    <button
+                      onClick={fetchUsage}
+                      className="mx-auto mt-4 flex items-center gap-2 px-4 py-2 bg-[#0a192f] text-white rounded-lg hover:bg-[#152238]"
+                    >
+                      Попробовать снова
+                    </button>
+                  </div>
+                ) : !usageData ? (
+                  // Fallback: show skeleton if data is missing (null/undefined)
+                  <>
+                    <div className="bg-white rounded-lg shadow-sm p-4 min-h-[160px] animate-pulse">
+                      <div className="h-6 bg-slate-200 rounded w-1/3 mb-4"></div>
+                      <div className="h-10 bg-slate-200 rounded w-1/2 mb-2"></div>
+                      <div className="h-4 bg-slate-200 rounded w-1/4"></div>
+                    </div>
+                    <div className="bg-white rounded-lg shadow-sm p-4 min-h-[160px] animate-pulse">
+                      <div className="h-6 bg-slate-200 rounded w-1/3 mb-4"></div>
+                      <div className="h-10 bg-slate-200 rounded w-1/2 mb-2"></div>
+                      <div className="h-4 bg-slate-200 rounded w-1/4"></div>
+                    </div>
+                    <div className="bg-white rounded-lg shadow-sm p-4 min-h-[160px] animate-pulse">
+                      <div className="h-6 bg-slate-200 rounded w-1/3 mb-4"></div>
+                      <div className="h-10 bg-slate-200 rounded w-1/2 mb-2"></div>
+                      <div className="h-4 bg-slate-200 rounded w-1/4"></div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <UsageCard
+                      title="Машины"
+                      icon={Truck}
+                      usage={usageData.trucks}
+                    />
+                    <UsageCard
+                      title="Водители"
+                      icon={Users}
+                      usage={usageData.drivers}
+                    />
+                    <UsageCard
+                      title="Объекты"
+                      icon={Building2}
+                      usage={usageData.sites}
+                    />
+                  </>
+                )}
+              </div>
+            </section>
           </div>
-        </div>
         </ErrorBoundary>
       </div>
     </div>

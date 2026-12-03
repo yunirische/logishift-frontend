@@ -222,7 +222,7 @@ export const InsightsPanel: React.FC<InsightsPanelProps> = ({ days }) => {
               {underutilizedResources.trucks.length > 0 && (
                 <div>
                   <p className="text-xs font-medium text-amber-800 mb-1">
-                    Грузовики (простаивает более 70% парка):
+                    Машины (простаивает более 70% парка):
                   </p>
                   <div className="flex flex-wrap gap-1">
                     {underutilizedResources.trucks.map((truck, idx) => (
@@ -268,7 +268,7 @@ export const InsightsPanel: React.FC<InsightsPanelProps> = ({ days }) => {
             </div>
             <div>
               {nearLimitResources.trucks && (
-                <NearLimitItem label="Грузовики" resource={nearLimitResources.trucks} />
+                <NearLimitItem label="Машины" resource={nearLimitResources.trucks} />
               )}
               {nearLimitResources.drivers && (
                 <NearLimitItem label="Водители" resource={nearLimitResources.drivers} />

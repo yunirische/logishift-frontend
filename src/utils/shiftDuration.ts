@@ -16,6 +16,11 @@ export function formatShiftDurationMs(ms: number): string {
   return [hours ? hours + " ч" : "", rest ? rest + " мин" : ""].filter(Boolean).join(" ");
 }
 
+export function formatWorkedHours(hours: number | null | undefined): string {
+  if (hours == null || !Number.isFinite(hours) || hours < 0) return "—";
+  return formatShiftDurationMs(Math.round(hours * 60) * 60000);
+}
+
 export function getShiftDuration(shift: DurationInput, now: number): {
   label: string;
   warning: string | null;

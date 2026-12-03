@@ -79,6 +79,11 @@ const UsageCard: React.FC<{
           style={{ width: `${Math.min(percentage, 100)}%` }}
         ></div>
       </div>
+      {isNearLimit && (
+        <p className="mt-1 text-xs font-medium text-amber-800">
+          {current >= limit ? "Лимит достигнут" : "Близко к лимиту"}
+        </p>
+      )}
     </div>
   );
 });
@@ -390,9 +395,9 @@ const Dashboard: React.FC<{ onNavigate: (tab: string) => void }> = ({
         )}
 
         {/* Лимиты тарифа */}
-        <div className="bg-white p-4 rounded-lg border border-slate-100 shadow-sm">
-          <div className="flex justify-between items-center gap-2 mb-3">
-            <h3 className="min-w-0 text-base leading-5 md:text-lg md:leading-7 font-semibold text-[#1B254B]">Лимиты тарифа</h3>
+        <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <h3 className="min-w-0 text-sm font-semibold text-slate-700">Лимиты тарифа</h3>
             <div className="flex shrink-0 items-center gap-2">
               <span className="max-w-24 md:max-w-none px-2 py-1 bg-indigo-100 text-[#0a192f] text-xs font-bold rounded-full">
                 {currentPlanLabel}
@@ -407,7 +412,7 @@ const Dashboard: React.FC<{ onNavigate: (tab: string) => void }> = ({
               </button>
             </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-5">
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-3 md:gap-4">
             {usage && (
               <>
                 <UsageCard
@@ -474,12 +479,6 @@ const Dashboard: React.FC<{ onNavigate: (tab: string) => void }> = ({
           </Suspense>
         )}
 
-        <div className="bg-white p-8 rounded-lg border border-slate-100">
-          <h3 className="text-lg font-semibold text-[#1B254B] mb-6">Что видно диспетчеру</h3>
-          <p className="text-slate-400 text-sm">
-            Здесь собраны активные смены, лимиты тарифа и текущая ситуация по работе техники и водителей.
-          </p>
-        </div>
       </div>
     );
   }

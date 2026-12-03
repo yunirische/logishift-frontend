@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { Trophy, ChevronUp, ChevronDown, AlertCircle, RefreshCw } from "lucide-react";
 import { AnalyticsDriver, DriverSortField, SortDirection } from "../../types";
 import { getAnalyticsDrivers } from "../../services/api";
+import { formatWorkedHours } from "../../utils/shiftDuration";
 
 interface DriverRankingsProps {
   days: number;
@@ -38,11 +39,6 @@ const SORTABLE_COLUMNS: SortableColumn[] = [
 const formatSalary = (value: number | null | undefined): string => {
   if (value == null || isNaN(value)) return "0 ₽";
   return value.toLocaleString('ru-RU') + ' ₽';
-};
-
-const formatHours = (value: number | null | undefined): string => {
-  if (value == null || isNaN(value)) return "0.0";
-  return value.toFixed(1);
 };
 
 export const DriverRankings: React.FC<DriverRankingsProps> = ({ days }) => {
@@ -271,7 +267,7 @@ export const DriverRankings: React.FC<DriverRankingsProps> = ({ days }) => {
                       {driver.shifts_count}
                     </td>
                     <td className="py-3 px-2 text-sm text-slate-600 text-right font-mono">
-                      {formatHours(driver.hours_worked)}
+                      {formatWorkedHours(driver.hours_worked)}
                     </td>
                     <td className="py-3 px-2 text-sm text-slate-600 text-right font-mono">
                       {formatSalary(driver.salary_paid)}
