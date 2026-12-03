@@ -1,11 +1,15 @@
 import { useActionDialog } from "./ActionDialog";
 import React, { useState, useEffect } from 'react';
-import { MapPin, Camera, FileText, Image, Plus, Pencil, Trash2, X, Building } from 'lucide-react';
+import { MapPin, Camera, FileText, Image, Plus, Pencil, Trash2, X, Building, ArrowRight } from 'lucide-react';
 import api from '../services/api';
 import { API_ENDPOINTS } from '../constants';
 import { useFocusTrap, useFocusRestore } from '../hooks/useFocusTrap';
 
-const Objects: React.FC = () => {
+interface ObjectsProps {
+  onShowSiteShifts?: (id: number, name: string) => void;
+}
+
+const Objects: React.FC<ObjectsProps> = ({ onShowSiteShifts }) => {
   const { ask, dialog } = useActionDialog();
   const [sites, setSites] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -119,7 +123,7 @@ const Objects: React.FC = () => {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-2xl font-semibold text-[#1B254B]">Объекты</h2>
-          <p className="text-sm text-slate-400 font-medium">Места работ: стройки, склады, точки доставки или объекты клиента.</p>
+          <p className="text-sm text-slate-400 font-medium">Места или виды работ: стройки, склады, доставка, выездные работы.</p>
         </div>
         <button
           onClick={handleAddClick}
@@ -203,6 +207,17 @@ const Objects: React.FC = () => {
                 </div>
               )}
             </div>
+            {onShowSiteShifts && (
+              <button
+                type="button"
+                onClick={() => onShowSiteShifts(Number(s.id), s.name)}
+                aria-label={`Смены объекта: ${s.name}`}
+                className="mt-4 flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-[#006497] transition-colors hover:bg-sky-50 focus-visible:ring-2 focus-visible:ring-blue-700"
+              >
+                Смены объекта
+                <ArrowRight size={16} className="shrink-0" aria-hidden="true"/>
+              </button>
+            )}
             </div>
           ))}
         </div>
@@ -252,11 +267,12 @@ const Objects: React.FC = () => {
 
               <div>
                 <label htmlFor="site-address" className="block text-xs font-bold text-slate-500 uppercase mb-2">
-                  Адрес
+                  Адрес (необязательно)
                 </label>
                 <input
                   id="site-address"
                   name="site-address"
+                  aria-describedby="site-address-help"
                   type="text"
                   value={formData.address}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
@@ -264,6 +280,9 @@ const Objects: React.FC = () => {
                   className="w-full p-3 rounded-xl border border-slate-200 focus:border-[#0a192f] focus:ring-2 focus:ring-[#0a192f]/20 outline-none transition-all text-slate-600"
                   placeholder="Например, ул. Строителей, 10"
                 />
+                <p id="site-address-help" className="mt-1.5 text-xs leading-snug text-slate-600">
+                  Работаете по разным адресам? Назовите объект по виду работ, например «Уборка снега». Адрес можно оставить пустым.
+                </p>
               </div>
 
               <div className="space-y-3 pt-2">

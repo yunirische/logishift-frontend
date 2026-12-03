@@ -156,6 +156,7 @@ const AppContent: React.FC = () => {
     }
     return "dashboard";
   });
+  const [registrySiteFilter, setRegistrySiteFilter] = useState<{ id: string; name: string } | null>(null);
   const [demoRegistryFocusShiftId, setDemoRegistryFocusShiftId] = useState<
     string | null
   >(null);
@@ -185,6 +186,7 @@ const AppContent: React.FC = () => {
       return;
     }
 
+    setRegistrySiteFilter(null);
     setActiveTab(nextTab);
   };
 
@@ -196,11 +198,13 @@ const AppContent: React.FC = () => {
       return;
     }
 
+    setRegistrySiteFilter(null);
     setDemoPersona(nextPersona);
     setActiveTab(nextPersona === "driver" ? "my-shifts" : "dashboard");
   };
 
   const handleShowDemoShiftInRegistry = (shiftId: string) => {
+    setRegistrySiteFilter(null);
     setDemoRegistryFocusShiftId(shiftId);
     setActiveTab("shifts");
   };
@@ -209,6 +213,7 @@ const AppContent: React.FC = () => {
     rememberDemoPresentation("cabinet", demoShiftId);
     setDemoPresentation("cabinet");
     setDemoTourRequested(true);
+    setRegistrySiteFilter(null);
     setDemoPersona("admin");
     setActiveTab("dashboard");
   };
@@ -218,6 +223,18 @@ const AppContent: React.FC = () => {
 
   const isDemoMode = isDemoTenantId(user?.tenant_id);
   const isDemoDriverMode = isDemoMode && demoPersona === 'driver';
+
+  const handleShowSiteShifts = (id: number, name: string) => {
+    if (!user || isDemoDriverMode || !["admin", "foreman"].includes(user.role)) return;
+    if (!Number.isSafeInteger(id) || id <= 0) return;
+    setDemoRegistryFocusShiftId(null);
+    setRegistrySiteFilter({ id: String(id), name });
+    setActiveTab("shifts");
+  };
+
+  useEffect(() => {
+    setRegistrySiteFilter(null);
+  }, [user?.id, user?.tenant_id, user?.role]);
 
   useEffect(() => {
     if (isLoading || !isAuthenticated || !isDemoMode) return;
@@ -271,6 +288,7 @@ const AppContent: React.FC = () => {
     });
 
     if (!allowedTabs.includes(activeTab)) {
+      setRegistrySiteFilter(null);
       setActiveTab(
         getDefaultTab({
           role: user.role,
@@ -432,6 +450,8 @@ const AppContent: React.FC = () => {
         return (
           <Suspense fallback={loadingFallback}>
             <Shifts
+              key={registrySiteFilter?.id ?? "all"}
+              initialSiteFilter={registrySiteFilter ?? undefined}
               onNavigateToBilling={() => handleSetActiveTab("billing")}
               focusDemoShiftId={demoRegistryFocusShiftId}
               onFocusDemoShiftHandled={handleDemoRegistryFocusHandled}
@@ -459,7 +479,7 @@ const AppContent: React.FC = () => {
       case "objects":
         return (
           <Suspense fallback={loadingFallback}>
-            <Objects />
+            <Objects onShowSiteShifts={handleShowSiteShifts} />
           </Suspense>
         );
       case "settings":

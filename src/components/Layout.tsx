@@ -109,7 +109,7 @@ const Layout: React.FC<LayoutProps> = ({
       case "shifts":
         return "Реестр смен";
       case "drivers":
-        return "Персонал";
+        return "Водители";
       case "fleet":
         return "Техника";
       case "objects":
@@ -124,56 +124,20 @@ const Layout: React.FC<LayoutProps> = ({
   };
 
   const mainItems = [
-    {
-      id: "dashboard",
-      label: "Главная",
-      icon: Home,
-      roles: [UserRole.ADMIN, UserRole.FOREMAN],
-    },
-    {
-      id: "my-shifts",
-      label: "Мой рабочий день",
-      icon: Clock,
-      roles: [UserRole.ADMIN, UserRole.DRIVER, UserRole.FOREMAN],
-    },
-    {
-      id: "driver-history",
-      label: "Мои смены",
-      icon: History,
-      roles: [UserRole.DRIVER],
-    },
-    {
-      id: "analytics",
-      label: "Аналитика",
-      icon: BarChart,
-      roles: [UserRole.ADMIN, UserRole.FOREMAN],
-    },
-    {
-      id: "billing",
-      label: "Тариф и оплата",
-      icon: CreditCard,
-      roles: [UserRole.ADMIN, UserRole.FOREMAN],
-    },
-    {
-      id: "shifts",
-      label: "Реестр смен",
-      icon: ScrollText,
-      roles: [UserRole.ADMIN, UserRole.FOREMAN],
-    },
-    {
-      id: "drivers",
-      label: "Персонал",
-      icon: Users,
-      roles: [UserRole.ADMIN, UserRole.FOREMAN],
-    },
+    { id: "dashboard", label: "Главная", icon: Home, roles: [UserRole.ADMIN, UserRole.FOREMAN] },
+    { id: "shifts", label: "Реестр смен", icon: ScrollText, roles: [UserRole.ADMIN, UserRole.FOREMAN] },
     { id: "fleet", label: "Техника", icon: Truck, roles: [UserRole.ADMIN] },
-    {
-      id: "objects",
-      label: "Объекты",
-      icon: Building,
-      roles: [UserRole.ADMIN, UserRole.FOREMAN],
-    },
+    { id: "objects", label: "Объекты", icon: Building, roles: [UserRole.ADMIN, UserRole.FOREMAN] },
+    { id: "drivers", label: "Водители", icon: Users, roles: [UserRole.ADMIN, UserRole.FOREMAN] },
+    { id: "analytics", label: "Аналитика", icon: BarChart, roles: [UserRole.ADMIN, UserRole.FOREMAN] },
   ];
+
+  const workItems = [
+    { id: "my-shifts", label: "Мой рабочий день", icon: Clock, roles: [UserRole.ADMIN, UserRole.DRIVER, UserRole.FOREMAN] },
+    { id: "driver-history", label: "Мои смены", icon: History, roles: [UserRole.DRIVER] },
+  ];
+
+  const billingItem = { id: "billing", label: "Тариф и оплата", icon: CreditCard, roles: [UserRole.ADMIN, UserRole.FOREMAN] };
 
   const adminItems = [
     {
@@ -302,16 +266,21 @@ const Layout: React.FC<LayoutProps> = ({
               {isDemoDriverMode ? "Меню водителя" : (isAdmin ? "Управление" : "Меню водителя")}
             </p>
             <div className="space-y-1">
-              {mainItems
-                .filter(
-                  (item) =>
-                    !isDemoDriverMode ||
-                    item.id === "my-shifts" ||
-                    item.id === "driver-history"
-                )
-                .map(renderButton)}
+              {(isAdmin && !isDemoDriverMode ? mainItems : workItems).map(renderButton)}
             </div>
           </div>
+
+          {!isDemoDriverMode && isAdmin && (
+            <div>
+              <p className="px-5 mb-4 text-[10px] font-semibold text-slate-500 uppercase tracking-widest">
+                Рабочий режим и тариф
+              </p>
+              <div className="space-y-1">
+                {workItems.map(renderButton)}
+                {renderButton(billingItem)}
+              </div>
+            </div>
+          )}
 
           {!isDemoDriverMode && isAdmin && user?.role === UserRole.ADMIN && (
             <div>

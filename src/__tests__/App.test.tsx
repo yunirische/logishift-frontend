@@ -83,6 +83,7 @@ vi.mock("../components/Layout", () => ({
       <button type="button" onClick={() => setActiveTab("shifts")}>
         Open shifts
       </button>
+      <button type="button" onClick={() => setActiveTab("objects")}>Open objects</button>
       <button
         type="button"
         onClick={() =>
@@ -100,9 +101,22 @@ vi.mock("../components/Dashboard", () => ({
   default: () => <div>Dashboard</div>,
 }));
 
+vi.mock("../components/Objects", () => ({
+  default: ({ onShowSiteShifts }: { onShowSiteShifts: (id: number, name: string) => void }) => (
+    <button onClick={() => onShowSiteShifts(31, "Склад")}>Open site shifts</button>
+  ),
+}));
+
 vi.mock("../components/Shifts", () => ({
-  default: ({ focusDemoShiftId, onNavigateToBilling }: { focusDemoShiftId?: string | null; onNavigateToBilling?: () => void }) => (
-    <div data-testid="shifts-focus-id">{focusDemoShiftId || "none"}<button onClick={onNavigateToBilling}>Export tariff CTA</button></div>
+  default: ({ focusDemoShiftId, onNavigateToBilling, initialSiteFilter }: {
+    focusDemoShiftId?: string | null;
+    onNavigateToBilling?: () => void;
+    initialSiteFilter?: { id: string; name: string };
+  }) => (
+    <>
+      <div data-testid="shifts-focus-id">{focusDemoShiftId || "none"}<button onClick={onNavigateToBilling}>Export tariff CTA</button></div>
+      <div data-testid="registry-site-filter">{initialSiteFilter?.id ?? "all"}</div>
+    </>
   ),
 }));
 
@@ -224,6 +238,17 @@ describe("App protected routes", () => {
     render(<App />);
     expect(screen.queryByTestId("demo-overview")).not.toBeInTheDocument();
     expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+
+  it.each(["admin", "foreman"])("opens site-filtered registry and clears the preset on normal navigation for %s", async (role) => {
+    mockIsDemoHostname.mockReturnValue(false);
+    mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false, error: null, user: {...createNonDemoAdminUser(), role} });
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Open objects" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open site shifts" }));
+    expect(await screen.findByTestId("registry-site-filter")).toHaveTextContent("31");
+    fireEvent.click(screen.getByRole("button", { name: "Open shifts" }));
+    expect(await screen.findByTestId("registry-site-filter")).toHaveTextContent("all");
   });
 
   it("opens existing Billing from the registry export tariff CTA", async () => {

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Layout from "../Layout";
 import { SUPPORT_EMAIL, PUBLIC_LEGAL_LINKS } from "../../config/legal";
@@ -352,5 +352,22 @@ describe("Authenticated legal navigation", () => {
       redirectToLogin: true,
       markExplicitDemoLogout: true,
     });
+  });
+});
+
+describe("Operational navigation order", () => {
+  beforeEach(() => {
+    mockIsDemoHostname.mockReturnValue(false);
+    mockIsDemoTenantId.mockReturnValue(false);
+  });
+
+  it.each([
+    [UserRole.ADMIN, ["Главная", "Реестр смен", "Техника", "Объекты", "Водители", "Аналитика", "Мой рабочий день", "Тариф и оплата", "Журнал событий", "Система"]],
+    [UserRole.FOREMAN, ["Главная", "Реестр смен", "Объекты", "Водители", "Аналитика", "Мой рабочий день", "Тариф и оплата"]],
+    [UserRole.DRIVER, ["Мой рабочий день", "Мои смены"]],
+  ] as const)("keeps the existing role access with a clearer order: %s", (role, expected) => {
+    renderLayout(role);
+    const nav = within(screen.getByRole("navigation"));
+    expect(nav.getAllByRole("button").map(button => button.getAttribute("aria-label"))).toEqual(expected);
   });
 });

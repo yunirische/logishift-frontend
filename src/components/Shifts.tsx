@@ -169,6 +169,7 @@ type ShiftListResponse = {
 type ReportExportFeature = "excel" | "photos_zip";
 
 interface ShiftsProps {
+  initialSiteFilter?: { id: string; name: string };
   onNavigateToBilling?: () => void;
   focusDemoShiftId?: string | null;
   onFocusDemoShiftHandled?: () => void;
@@ -216,6 +217,7 @@ const filenameFromDisposition = (
 };
 
 const Shifts: React.FC<ShiftsProps> = ({
+  initialSiteFilter,
   onNavigateToBilling,
   focusDemoShiftId = null,
   onFocusDemoShiftHandled,
@@ -235,7 +237,7 @@ const Shifts: React.FC<ShiftsProps> = ({
   const [filters, setFilters] = useState({
     driver_id: "",
     truck_id: "",
-    site_id: "",
+    site_id: initialSiteFilter?.id ?? "",
     date_from: "",
     date_to: "",
     status: "",
@@ -742,6 +744,10 @@ const Shifts: React.FC<ShiftsProps> = ({
     filters.accounting !== "included" ? filters.accounting : "",
   ].filter(Boolean).length;
   const hasActiveFilters = activeFilterCount > 0;
+  const selectedSite = sites.find((site) => String(site.id) === filters.site_id);
+  const selectedSiteName = selectedSite?.name ||
+    (initialSiteFilter?.id === filters.site_id ? initialSiteFilter?.name : undefined) ||
+    filters.site_id;
 
   const updateFilters = (next: Partial<typeof filters>) => {
     setFilters((prev) => ({ ...prev, ...next }));
@@ -789,6 +795,17 @@ const Shifts: React.FC<ShiftsProps> = ({
             />
           </button>
 
+          {filters.site_id && (
+            <div className="mt-3 flex max-w-full items-center gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 text-xs font-medium text-slate-700">
+              <span className="min-w-0 flex-1 break-words py-2">Объект: <strong>{selectedSiteName}</strong></span>
+              <button type="button" onClick={() => updateFilters({ site_id: "" })}
+                aria-label="Сбросить фильтр по объекту"
+                className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-700 hover:bg-sky-100 focus-visible:ring-2 focus-visible:ring-blue-700">
+                <X size={16} aria-hidden="true"/>
+              </button>
+            </div>
+          )}
+
           {showFilters && (
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <div>
@@ -832,15 +849,17 @@ const Shifts: React.FC<ShiftsProps> = ({
               </div>
 
               <div>
-                <label className="mb-2 block text-xs font-semibold uppercase text-slate-500">
+                <label htmlFor="registry-site-filter" className="mb-2 block text-xs font-semibold uppercase text-slate-500">
                   Объект
                 </label>
                 <select
+                  id="registry-site-filter"
                   value={filters.site_id}
                   onChange={(event) => updateFilters({ site_id: event.target.value })}
                   className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
                 >
                   <option value="">Все объекты</option>
+                  {filters.site_id && !selectedSite && <option value={filters.site_id}>{selectedSiteName}</option>}
                   {sites.map((site) => (
                     <option key={site.id} value={site.id}>
                       {site.name}

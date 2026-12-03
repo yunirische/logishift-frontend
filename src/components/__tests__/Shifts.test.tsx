@@ -624,3 +624,28 @@ describe("Registry duration and readable actions", () => {
     expect(within(screen.getByText("#104").closest("tr")!).queryByText("Необычная длительность — проверьте")).toBeNull();
   });
 });
+
+describe("Registry preset site filter", () => {
+  it("uses the object filter on the first request and allows removing it", async () => {
+    vi.clearAllMocks();
+    mockGetUserInfo.mockReturnValue({ id: 1, tenant_id: 1, role: "admin", full_name: "Администратор" });
+    mockGetAuthToken.mockReturnValue("admin-token");
+    mockApiGet.mockImplementation((endpoint: string) => {
+      if (endpoint === API_ENDPOINTS.TENANT_SETTINGS) return Promise.resolve({timezone:"Europe/Moscow"});
+      if (endpoint === API_ENDPOINTS.SITES) return Promise.resolve([{id:31, name:"Склад А"}]);
+      if (endpoint.startsWith(`${API_ENDPOINTS.SHIFTS}?`)) {
+        const site = new URL(endpoint).searchParams.get("site_id");
+        return Promise.resolve({data: site === "31" ? [{id:101, status:"finished", site_name:"Склад А"}] : [], total:site === "31" ? 1 : 0});
+      }
+      return Promise.resolve([]);
+    });
+    render(<Shifts initialSiteFilter={{id:"31", name:"Склад А"}} />);
+    expect(await screen.findByText("#101")).toBeInTheDocument();
+    const firstRequests = mockApiGet.mock.calls.filter(([url]) => typeof url === "string" && url.startsWith(`${API_ENDPOINTS.SHIFTS}?`));
+    expect(firstRequests.length).toBeGreaterThan(0);
+    expect(firstRequests.every(([url]) => new URL(url).searchParams.get("site_id") === "31")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Сбросить фильтр по объекту" }));
+    await waitFor(() => expect(mockApiGet.mock.calls.some(([url]) => typeof url === "string" && url.startsWith(`${API_ENDPOINTS.SHIFTS}?`) && !new URL(url).searchParams.has("site_id"))).toBe(true));
+    expect(screen.queryByRole("button", { name: "Сбросить фильтр по объекту" })).toBeNull();
+  });
+});
