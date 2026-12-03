@@ -241,7 +241,7 @@ export default function DemoOverview({ onExploreCabinet, registrationHref, onReg
       <div className="flex items-center justify-center gap-2 py-1 text-[#00658d]" aria-hidden="true"><ArrowDown size={16}/></div>
 
       <div className="grid items-start gap-2 md:grid-cols-[0.86fr_1.14fr] md:gap-4">
-        <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-2.5 shadow-sm sm:p-4">
+        <section className="flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-2.5 shadow-sm sm:p-4">
           <div className="flex items-center gap-2">
             <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#0a192f] text-white"><Smartphone size={19} aria-hidden="true"/></div>
             <div>
@@ -257,7 +257,19 @@ export default function DemoOverview({ onExploreCabinet, registrationHref, onReg
             <p className="mt-1 flex items-start gap-1.5 text-xs leading-tight text-slate-600"><MapPin size={15} className="shrink-0 text-slate-500" aria-hidden="true"/><span><strong>Объект:</strong> {siteName}</span></p>
           </div>
 
-          <ol className="grid grid-cols-3 gap-1.5 sm:block sm:space-y-1.5" aria-label="Действия водителя">
+          <div className="md:order-last">
+            <button type="button" disabled={busy || otherActiveShift} onClick={act}
+              className="mt-2.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#00658d] px-2.5 py-2 text-sm font-bold text-white hover:bg-[#005578] disabled:opacity-50 sm:mt-3">
+              <ActionIcon size={18} aria-hidden="true"/>{busy ? "Подготовка образца…" : action}
+            </button>
+            {otherActiveShift && <p className="mt-2 text-xs text-slate-600">В кабинете уже есть незавершённая демосмена. Продолжите её в кабинете руководителя.</p>}
+            {shift && <p className="mt-2 text-xs font-medium text-slate-700 md:hidden" aria-live="polite">
+              Руководитель: {ownerStatus}{hasPhoto ? " · Фото получено" : ""}{done ? " · " + duration : ""}
+            </p>}
+            {error && <p role="alert" className="mt-2 text-xs text-red-700">{error}</p>}
+          </div>
+
+          <ol className="mt-2 grid grid-cols-3 gap-1.5 sm:block sm:space-y-1.5 md:mt-0" aria-label="Действия водителя">
             <Step Icon={PlayCircle} label="Начало смены" state={readyToWork ? "done" : "current"}
               detail={readyToWork ? "Время зафиксировано · " + time(start) : awaiting === "start" ? "Нужен снимок одометра" : odometer ? "Отметка времени и одометр" : "Время фиксируется автоматически"}/>
             <Step Icon={Camera} label="Фото работы" state={shift && hasPhoto ? "done" : readyToWork ? "current" : "next"}
@@ -265,16 +277,6 @@ export default function DemoOverview({ onExploreCabinet, registrationHref, onReg
             <Step Icon={CheckCircle2} label="Окончание смены" state={done ? "done" : closeRequested || (readyToWork && hasPhoto) ? "current" : "next"}
               detail={done ? "Время и документы зафиксированы" : awaiting === "end" ? "Ожидается одометр после" : awaiting === "invoice" ? "Ожидается накладная" : "Часы и необходимые документы"}/>
           </ol>
-
-          <button type="button" disabled={busy || otherActiveShift} onClick={act}
-            className="mt-2.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#00658d] px-2.5 py-2 text-sm font-bold text-white hover:bg-[#005578] disabled:opacity-50 sm:mt-3">
-            <ActionIcon size={18} aria-hidden="true"/>{busy ? "Подготовка образца…" : action}
-          </button>
-          {otherActiveShift && <p className="mt-2 text-xs text-slate-600">В кабинете уже есть незавершённая демосмена. Продолжите её в кабинете руководителя.</p>}
-          {shift && <p className="mt-2 text-xs font-medium text-slate-700 md:hidden" aria-live="polite">
-            Руководитель: {ownerStatus}{hasPhoto ? " · Фото получено" : ""}{done ? " · " + duration : ""}
-          </p>}
-          {error && <p role="alert" className="mt-2 text-xs text-red-700">{error}</p>}
         </section>
 
         <section className="flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-2.5 shadow-sm sm:p-4" aria-label="Руководитель">
@@ -359,9 +361,12 @@ export default function DemoOverview({ onExploreCabinet, registrationHref, onReg
 
           <div className="order-3 mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] font-semibold text-slate-700 sm:order-none sm:mt-3 sm:text-xs">
             <span className="flex items-center gap-1"><ClipboardList size={15} className="text-[#00658d]" aria-hidden="true"/>История смен</span>
-            <span className="flex items-center gap-1"><FileSpreadsheet size={15} className="text-emerald-700" aria-hidden="true"/>Excel</span>
+            <a href="/demo-samples/LogiShift_primer_otcheta.xlsx" download
+              className="inline-flex min-h-11 items-center gap-1 text-[#00658d] underline underline-offset-2 focus-visible:outline focus-visible:outline-2">
+              <FileSpreadsheet size={15} className="text-emerald-700" aria-hidden="true"/>Скачать пример Excel
+            </a>
             <span className="flex items-center gap-1"><Archive size={15} className="text-[#00658d]" aria-hidden="true"/>Архив фото</span>
-            <span className="text-[10px] font-normal text-slate-500">Экспорт с тарифа «Старт»</span>
+            <p className="basis-full font-normal text-slate-600">Готовый пример отчёта с вымышленными данными. Экспорт своих смен доступен с тарифа «Старт».</p>
           </div>
         </section>
       </div>

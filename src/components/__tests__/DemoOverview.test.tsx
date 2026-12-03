@@ -15,6 +15,10 @@ it("shows waiting before starting, reflects driver actions and retains the compl
   const first = mount();
   const owner = () => within(screen.getByRole("region", {name: "Руководитель"}));
   expect(owner().getByText("Ожидает начала смены")).toBeVisible();
+  const sampleLink = () => owner().getByRole("link", { name: "Скачать пример Excel" });
+  expect(sampleLink()).toHaveAttribute("href", "/demo-samples/LogiShift_primer_otcheta.xlsx");
+  expect(sampleLink()).toHaveAttribute("download");
+  expect(owner().getByText(/Готовый пример отчёта с вымышленными данными.*с тарифа «Старт»/)).toBeVisible();
   expect(owner().queryByText("Завершена")).toBeNull();
   expect(owner().queryByText("4 ч 30 мин")).toBeNull();
   expect(owner().queryByText("Получено")).toBeNull();
@@ -35,6 +39,7 @@ it("shows waiting before starting, reflects driver actions and retains the compl
   click("Завершить смену");
   expect(owner().getByText("Завершена")).toBeVisible();
   expect(owner().getByText("4 ч 30 мин")).toBeVisible();
+  expect(sampleLink()).toHaveAttribute("download");
   expect(screen.getAllByRole("link", {name:"Начать бесплатно"})).toHaveLength(2);
   const [shift] = readDemoSession(localStorage).finishedShifts;
   expect(shift.exampleId).toBe("facade");

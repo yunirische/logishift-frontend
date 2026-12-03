@@ -271,7 +271,7 @@ describe("App protected routes", () => {
     clearDemoPresentation();
     authenticateDemo();
     const first = render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "Изучить кабинет" }));
+    fireEvent.click(screen.getByRole("button", { name: "Кабинет руководителя" }));
     expect(mockRecordEvent).toHaveBeenCalledWith("demo_cabinet_requested");
     expect(screen.getByTestId("manual-demo-tour")).toBeVisible();
     expect(screen.getByText("Dashboard")).toBeInTheDocument();
@@ -455,7 +455,7 @@ describe("App protected routes", () => {
       expect(localStorage.getItem("demoPersona")).toBe("admin");
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Изучить кабинет" }));
+    fireEvent.click(screen.getByRole("button", { name: "Кабинет руководителя" }));
 
     fireEvent.click(
       screen.getByRole("button", { name: "Switch demo persona to driver" })
