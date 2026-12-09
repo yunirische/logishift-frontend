@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import {
   ArrowRight,
   Camera,
@@ -25,6 +25,7 @@ import {
   SUPPORT_TELEGRAM_URL,
 } from "../config/legal";
 
+const LANDING_TITLE = "LogiShift — учёт и контроль смен транспорта и спецтехники";
 const LANDING_META_DESCRIPTION =
   "LogiShift — учёт и контроль смен транспорта и спецтехники: техника, водители, объекты, фото, комментарии, история и журнал действий.";
 
@@ -108,7 +109,7 @@ const landingMeta = [
     tagName: "meta" as const,
     attributes: {
       property: "og:title",
-      content: "LogiShift — учёт и контроль смен транспорта и спецтехники",
+      content: LANDING_TITLE,
     },
   },
   {
@@ -171,33 +172,52 @@ const landingStructuredData = [
   },
 ];
 
-const openLogin = () => {
-  window.location.href = getAttributionNavigationUrl(getProductionAppUrl("/login"));
+export const landingMetadata = {
+  title: LANDING_TITLE,
+  meta: landingMeta,
+  structuredData: landingStructuredData,
 };
 
-const openRegister = () => {
-  const destination = getAttributionSessionNavigationUrl(getProductionAppUrl("/register"));
+const loginUrl = getProductionAppUrl("/login");
+const registerUrl = getProductionAppUrl("/register");
+const demoUrl = getDemoEntryUrl();
+
+const interceptNavigation = (event: React.MouseEvent<HTMLAnchorElement>) => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey ||
+      event.ctrlKey || event.shiftKey || event.altKey) return false;
+  event.preventDefault();
+  return true;
+};
+
+const openLogin = (event: React.MouseEvent<HTMLAnchorElement>) => {
+  if (!interceptNavigation(event)) return;
+  window.location.href = getAttributionNavigationUrl(loginUrl);
+};
+
+const openRegister = (event: React.MouseEvent<HTMLAnchorElement>) => {
+  if (!interceptNavigation(event)) return;
+  const destination = getAttributionSessionNavigationUrl(registerUrl);
   void recordCurrentPublicFunnelEvent("landing_registration_clicked").catch(() => undefined);
   assignLocation(destination);
 };
 
-const openDemo = () => {
-  const destination = getAttributionSessionNavigationUrl(getDemoEntryUrl());
+const openDemo = (event: React.MouseEvent<HTMLAnchorElement>) => {
+  if (!interceptNavigation(event)) return;
+  const destination = getAttributionSessionNavigationUrl(demoUrl);
   void recordCurrentPublicFunnelEvent("landing_demo_clicked").catch(() => undefined);
   assignLocation(destination);
 };
 
-const LandingView: React.FC = () => {
+const LandingView: React.FC<{ prerendered?: boolean }> = ({ prerendered = false }) => {
+  const viewRecorded = useRef(false);
   useEffect(() => {
+    if (viewRecorded.current) return;
+    viewRecorded.current = true;
     void recordCurrentPublicFunnelEvent("landing_viewed").catch(() => undefined);
   }, []);
   return (
     <div className="min-h-screen bg-[#f7f9fc] text-slate-900">
-      <PageMetadata
-        title="LogiShift — учёт и контроль смен транспорта и спецтехники"
-        meta={landingMeta}
-        structuredData={landingStructuredData}
-      />
+      {!prerendered && <PageMetadata {...landingMetadata} />}
       <div className="relative overflow-hidden border-b border-slate-200 bg-[radial-gradient(circle_at_top_left,_rgba(119,194,255,0.28),_transparent_32%),linear-gradient(180deg,_#f7f9fc_0%,_#eef2f6_100%)]">
         <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(4,22,39,0.04)_1px,transparent_1px),linear-gradient(rgba(4,22,39,0.04)_1px,transparent_1px)] bg-[size:36px_36px]" />
         <div className="relative mx-auto flex max-w-7xl flex-col px-5 pb-7 pt-3 sm:px-6 sm:pb-12 sm:pt-5 lg:px-10 lg:pb-20">
@@ -208,20 +228,20 @@ const LandingView: React.FC = () => {
               imageClassName="h-auto w-[11rem] max-w-full sm:w-[13.5rem]"
             />
             <div className="flex items-center gap-2 sm:gap-3">
-              <button
-                type="button"
+              <a
+                href={demoUrl}
                 onClick={openDemo}
                 className="hidden rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:border-[#041627] hover:text-[#041627] sm:inline-flex"
               >
                 Открыть демо
-              </button>
-              <button
-                type="button"
+              </a>
+              <a
+                href={loginUrl}
                 onClick={openLogin}
                 className="rounded-full bg-[#041627] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1a2b3c]"
               >
                 Войти
-              </button>
+              </a>
             </div>
           </header>
 
@@ -237,21 +257,21 @@ const LandingView: React.FC = () => {
                 Для постоянных объектов и выездов по разным адресам.
               </p>
               <div className="mt-3 flex flex-col gap-2 sm:mt-7 sm:flex-row sm:gap-3">
-                <button
-                  type="button"
+                <a
+                  href={registerUrl}
                   onClick={openRegister}
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#006497] px-6 py-3 text-base font-semibold text-white shadow-lg shadow-[#006497]/20 transition-all hover:bg-[#004f79] sm:py-4"
                 >
                   Начать бесплатно
                   <ArrowRight className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
+                </a>
+                <a
+                  href={demoUrl}
                   onClick={openDemo}
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[#041627] bg-white px-6 py-3 text-base font-semibold text-[#041627] transition-colors hover:bg-[#041627] hover:text-white sm:py-4"
                 >
                   Посмотреть демо
-                </button>
+                </a>
               </div>
               <div className="mt-2 space-y-1 text-sm leading-5 text-slate-600">
                 <p>Бесплатно: 2 единицы техники, 2 водителя, 2 объекта. Без ограничения по времени.</p>
@@ -387,13 +407,13 @@ const LandingView: React.FC = () => {
                   ))}
                 </ul>
                 {tariff.code === "free" && (
-                  <button
-                    type="button"
+                  <a
+                    href={registerUrl}
                     onClick={openRegister}
                     className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#006497] px-3 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#004f79]"
                   >
                     Начать бесплатно
-                  </button>
+                  </a>
                 )}
               </div>
             ))}
@@ -441,20 +461,20 @@ const LandingView: React.FC = () => {
               </p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
-              <button
-                type="button"
+              <a
+                href={registerUrl}
                 onClick={openRegister}
                 className="rounded-2xl bg-[#006497] px-6 py-4 text-base font-semibold text-white transition-colors hover:bg-[#004f79]"
               >
                 Начать бесплатно
-              </button>
-              <button
-                type="button"
+              </a>
+              <a
+                href={demoUrl}
                 onClick={openDemo}
                 className="rounded-2xl border border-[#041627] px-6 py-4 text-base font-semibold text-[#041627] transition-colors hover:bg-[#041627] hover:text-white"
               >
                 Открыть демо
-              </button>
+              </a>
             </div>
           </div>
         </section>
@@ -492,6 +512,7 @@ const LandingView: React.FC = () => {
           </div>
           <LegalLinks
             showSupport={false}
+            showCookieSettings={prerendered ? true : undefined}
             className="lg:justify-self-end"
             supportClassName="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-500 lg:justify-end"
             linksClassName="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-500 lg:justify-end"

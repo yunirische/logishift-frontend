@@ -18,10 +18,10 @@ describe("public funnel producers", () => {
     window.history.replaceState({}, "", `/?${query}`);
   });
 
-  it("observes an actual landing render and reuses one key across StrictMode and refresh", () => {
+  it("observes landing once per mount and reuses one key across StrictMode and refresh", () => {
     const view = render(<StrictMode><LandingView /></StrictMode>);
     const calls = vi.mocked(recordPublicFunnelEvent).mock.calls;
-    expect(calls.length).toBe(2);
+    expect(calls.length).toBe(1);
     expect(calls.every(call => call[0] === "landing_viewed")).toBe(true);
     const key = calls[0][1];
     view.unmount();
@@ -37,8 +37,8 @@ describe("public funnel producers", () => {
     render(<LandingView />);
     const session = readDemoFunnelSession();
     vi.mocked(recordPublicFunnelEvent).mockRejectedValueOnce(new Error("offline"));
-    fireEvent.click(path === "demo" ? screen.getByRole("button", { name: "Посмотреть демо" }) :
-      screen.getAllByRole("button", { name: "Начать бесплатно" })[0]);
+    fireEvent.click(path === "demo" ? screen.getByRole("link", { name: "Посмотреть демо" }) :
+      screen.getAllByRole("link", { name: "Начать бесплатно" })[0]);
     expect(assignLocation).toHaveBeenCalledTimes(1);
     const url = new URL(vi.mocked(assignLocation).mock.calls[0][0]);
     expect(url.hostname).toBe(path === "demo" ? "demo.kontrolsmen.ru" : "app.kontrolsmen.ru");
@@ -73,7 +73,7 @@ describe("public funnel producers", () => {
 
   it("carries the landing session directly into the registration form", () => {
     const landing = render(<LandingView />);
-    fireEvent.click(screen.getAllByRole("button", { name: "Начать бесплатно" })[0]);
+    fireEvent.click(screen.getAllByRole("link", { name: "Начать бесплатно" })[0]);
     const url = new URL(vi.mocked(assignLocation).mock.calls[0][0]);
     expect(url.pathname).toBe("/register");
     expect(url.searchParams.has("try")).toBe(false);

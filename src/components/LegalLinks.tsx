@@ -14,6 +14,7 @@ type LegalLinksProps = {
   linksClassName?: string;
   compact?: boolean;
   showSupport?: boolean;
+  showCookieSettings?: boolean;
 };
 
 const linkBaseClass =
@@ -27,9 +28,8 @@ const LegalLinks: React.FC<LegalLinksProps> = ({
   linksClassName = "",
   compact = false,
   showSupport = true,
+  showCookieSettings = typeof window !== "undefined" && isMarketingHostname(window.location.hostname),
 }) => {
-  const showCookieSettings =
-    typeof window !== "undefined" && isMarketingHostname(window.location.hostname);
   const defaultLinksClass = compact
     ? `mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm ${linkBaseClass}`
     : `mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm ${linkBaseClass}`;

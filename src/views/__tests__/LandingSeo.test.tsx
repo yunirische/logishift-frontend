@@ -283,9 +283,9 @@ describe("Landing product copy", () => {
       expect(screen.getByText(feature)).toBeInTheDocument();
     });
 
-    expect(screen.getAllByRole("button", { name: "Начать бесплатно" })).toHaveLength(3);
+    expect(screen.getAllByRole("link", { name: "Начать бесплатно" })).toHaveLength(3);
     expect(screen.getByText("Бесплатно: 2 единицы техники, 2 водителя, 2 объекта. Без ограничения по времени.")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Открыть демо" }).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByRole("link", { name: "Открыть демо" }).length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText("Бесплатный тариф включает до 2 машин, 2 водителей и 2 объектов. Для растущего парка доступны тарифы с большими лимитами.")).toBeInTheDocument();
 
     expect(screen.getAllByRole("region")).toHaveLength(1);
@@ -300,7 +300,7 @@ describe("Landing product copy", () => {
     expect(within(offerBanner).queryByRole("button", { name: "Узнать условия" })).not.toBeInTheDocument();
 
     const tariffSection = screen.getByRole("heading", { name: "Начните с бесплатного тарифа" }).closest("section")!;
-    expect(within(tariffSection).getByRole("button", { name: "Начать бесплатно" })).toBeInTheDocument();
+    expect(within(tariffSection).getByRole("link", { name: "Начать бесплатно" })).toBeInTheDocument();
     expect(within(tariffSection).getByText("Excel и фото ZIP не входят")).toBeInTheDocument();
     expect(within(tariffSection).getByText("без ограничения по времени")).toBeInTheDocument();
 
@@ -340,10 +340,10 @@ describe("Landing product copy", () => {
     expect(heroSupport).toHaveAttribute("target", "_blank");
     expect(heroSupport).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.getByText("Руководитель отправляет ссылку-приглашение. Водитель регистрируется с email и паролем, входит в сервис, выбирает технику и объект. Фото добавляет по требованиям объекта. Устанавливать приложение не нужно.")).toBeInTheDocument();
-    const heroDemoCta = within(heroSection!).getByRole("button", {
+    const heroDemoCta = within(heroSection!).getByRole("link", {
       name: "Посмотреть демо",
     });
-    const heroRegisterCta = within(heroSection!).getByRole("button", {
+    const heroRegisterCta = within(heroSection!).getByRole("link", {
       name: "Начать бесплатно",
     });
     expect(
