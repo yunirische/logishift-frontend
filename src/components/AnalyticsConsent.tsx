@@ -6,6 +6,7 @@ import {
   ANALYTICS_CONSENT_STORAGE_KEY,
   AnalyticsConsentChoice,
   isYandexMetrikaAllowedContext,
+  isVkAdsPixelAllowedContext,
 } from "../config/analytics";
 import {
   clearYandexMetrikaCookies,
@@ -94,7 +95,9 @@ const AnalyticsConsent: React.FC = () => {
       className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-3 shadow-lg shadow-slate-900/10 md:inset-x-4 md:bottom-6 md:flex md:items-center md:gap-5 md:rounded-3xl md:p-5"
     >
       <p className="text-[13px] leading-5 text-slate-700 md:text-sm md:leading-6">
-        Яндекс Метрика и пиксель VK Рекламы для анализа посещений — только с вашего согласия.{" "}
+        {isVkAdsPixelAllowedContext(window.location.hostname, window.location.pathname, window.location.protocol)
+          ? "Яндекс Метрика и пиксель VK Рекламы для анализа посещений — только с вашего согласия."
+          : "Яндекс Метрика для анализа посещений — только с вашего согласия."}{" "}
         <a className="font-semibold text-[#0a192f] underline" href="/privacy">
           Подробнее
         </a>

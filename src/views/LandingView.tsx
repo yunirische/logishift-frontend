@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React from "react";
 import {
   ArrowRight,
   Camera,
@@ -9,15 +9,13 @@ import {
   Truck,
 } from "lucide-react";
 import { getDemoEntryUrl, getProductionAppUrl } from "../config/demo";
-import { getAttributionNavigationUrl } from "../lib/attribution";
-import { getAttributionSessionNavigationUrl } from "../lib/demoRegistrationHandoff";
-import { recordCurrentPublicFunnelEvent } from "../lib/demoFunnelEvents";
-import { assignLocation } from "../services/navigation";
 import { PUBLIC_TARIFFS } from "../config/tariffs";
 import BrandLogo from "../components/BrandLogo";
 import LegalLinks from "../components/LegalLinks";
 import LandingShiftFlow from "../components/LandingShiftFlow";
 import PageMetadata from "../components/PageMetadata";
+import { MarketingLink, useMarketingPageView } from "../components/MarketingLink";
+import { MarketingTopics } from "./MarketingPageView";
 import {
   SUPPORT_EMAIL,
   SUPPORT_EMAIL_HREF,
@@ -182,39 +180,8 @@ const loginUrl = getProductionAppUrl("/login");
 const registerUrl = getProductionAppUrl("/register");
 const demoUrl = getDemoEntryUrl();
 
-const interceptNavigation = (event: React.MouseEvent<HTMLAnchorElement>) => {
-  if (event.defaultPrevented || event.button !== 0 || event.metaKey ||
-      event.ctrlKey || event.shiftKey || event.altKey) return false;
-  event.preventDefault();
-  return true;
-};
-
-const openLogin = (event: React.MouseEvent<HTMLAnchorElement>) => {
-  if (!interceptNavigation(event)) return;
-  window.location.href = getAttributionNavigationUrl(loginUrl);
-};
-
-const openRegister = (event: React.MouseEvent<HTMLAnchorElement>) => {
-  if (!interceptNavigation(event)) return;
-  const destination = getAttributionSessionNavigationUrl(registerUrl);
-  void recordCurrentPublicFunnelEvent("landing_registration_clicked").catch(() => undefined);
-  assignLocation(destination);
-};
-
-const openDemo = (event: React.MouseEvent<HTMLAnchorElement>) => {
-  if (!interceptNavigation(event)) return;
-  const destination = getAttributionSessionNavigationUrl(demoUrl);
-  void recordCurrentPublicFunnelEvent("landing_demo_clicked").catch(() => undefined);
-  assignLocation(destination);
-};
-
 const LandingView: React.FC<{ prerendered?: boolean }> = ({ prerendered = false }) => {
-  const viewRecorded = useRef(false);
-  useEffect(() => {
-    if (viewRecorded.current) return;
-    viewRecorded.current = true;
-    void recordCurrentPublicFunnelEvent("landing_viewed").catch(() => undefined);
-  }, []);
+  useMarketingPageView();
   return (
     <div className="min-h-screen bg-[#f7f9fc] text-slate-900">
       {!prerendered && <PageMetadata {...landingMetadata} />}
@@ -228,20 +195,20 @@ const LandingView: React.FC<{ prerendered?: boolean }> = ({ prerendered = false 
               imageClassName="h-auto w-[11rem] max-w-full sm:w-[13.5rem]"
             />
             <div className="flex items-center gap-2 sm:gap-3">
-              <a
+              <MarketingLink
                 href={demoUrl}
-                onClick={openDemo}
+                action="demo"
                 className="hidden rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:border-[#041627] hover:text-[#041627] sm:inline-flex"
               >
                 Открыть демо
-              </a>
-              <a
+              </MarketingLink>
+              <MarketingLink
                 href={loginUrl}
-                onClick={openLogin}
+                action="login"
                 className="rounded-full bg-[#041627] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1a2b3c]"
               >
                 Войти
-              </a>
+              </MarketingLink>
             </div>
           </header>
 
@@ -257,21 +224,21 @@ const LandingView: React.FC<{ prerendered?: boolean }> = ({ prerendered = false 
                 Для постоянных объектов и выездов по разным адресам.
               </p>
               <div className="mt-3 flex flex-col gap-2 sm:mt-7 sm:flex-row sm:gap-3">
-                <a
+                <MarketingLink
                   href={registerUrl}
-                  onClick={openRegister}
+                  action="registration"
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#006497] px-6 py-3 text-base font-semibold text-white shadow-lg shadow-[#006497]/20 transition-all hover:bg-[#004f79] sm:py-4"
                 >
                   Начать бесплатно
                   <ArrowRight className="h-4 w-4" />
-                </a>
-                <a
+                </MarketingLink>
+                <MarketingLink
                   href={demoUrl}
-                  onClick={openDemo}
+                  action="demo"
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[#041627] bg-white px-6 py-3 text-base font-semibold text-[#041627] transition-colors hover:bg-[#041627] hover:text-white sm:py-4"
                 >
                   Посмотреть демо
-                </a>
+                </MarketingLink>
               </div>
               <div className="mt-2 space-y-1 text-sm leading-5 text-slate-600">
                 <p>Бесплатно: 2 единицы техники, 2 водителя, 2 объекта. Без ограничения по времени.</p>
@@ -407,13 +374,13 @@ const LandingView: React.FC<{ prerendered?: boolean }> = ({ prerendered = false 
                   ))}
                 </ul>
                 {tariff.code === "free" && (
-                  <a
+                  <MarketingLink
                     href={registerUrl}
-                    onClick={openRegister}
+                    action="registration"
                     className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#006497] px-3 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#004f79]"
                   >
                     Начать бесплатно
-                  </a>
+                  </MarketingLink>
                 )}
               </div>
             ))}
@@ -461,26 +428,29 @@ const LandingView: React.FC<{ prerendered?: boolean }> = ({ prerendered = false 
               </p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
-              <a
+              <MarketingLink
                 href={registerUrl}
-                onClick={openRegister}
+                action="registration"
                 className="rounded-2xl bg-[#006497] px-6 py-4 text-base font-semibold text-white transition-colors hover:bg-[#004f79]"
               >
                 Начать бесплатно
-              </a>
-              <a
+              </MarketingLink>
+              <MarketingLink
                 href={demoUrl}
-                onClick={openDemo}
+                action="demo"
                 className="rounded-2xl border border-[#041627] px-6 py-4 text-base font-semibold text-[#041627] transition-colors hover:bg-[#041627] hover:text-white"
               >
                 Открыть демо
-              </a>
+              </MarketingLink>
             </div>
           </div>
         </section>
       </main>
 
       <footer className="border-t border-slate-200 bg-white">
+        <div className="mx-auto max-w-7xl px-5 pt-6 sm:px-6 lg:px-10">
+          <MarketingTopics />
+        </div>
         <div className="mx-auto grid max-w-7xl gap-5 px-5 py-6 sm:gap-8 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:px-10">
           <div className="max-w-xl">
             <BrandLogo loading="lazy" imageClassName="h-auto w-[12rem] max-w-full" />

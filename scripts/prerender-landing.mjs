@@ -33,26 +33,37 @@ const renderer = await createServer({
 
 try {
   const { default: LandingView, landingMetadata } = await renderer.ssrLoadModule("/src/views/LandingView.tsx");
-  const head = renderToStaticMarkup(createElement(
-    Fragment,
-    null,
-    createElement("title", null, landingMetadata.title),
-    ...landingMetadata.meta.map(({ tagName, attributes }) => createElement(tagName, attributes)),
-    ...landingMetadata.structuredData.map((entry) => createElement("script", {
-      type: "application/ld+json",
-      dangerouslySetInnerHTML: { __html: JSON.stringify(entry).replace(/</g, "\\u003c") },
-    })),
-  ));
-  const markup = renderToString(createElement(LandingView, { prerendered: true }));
+  const { default: MarketingPageView, getMarketingMetadata } = await renderer.ssrLoadModule("/src/views/MarketingPageView.tsx");
+  const { marketingPages } = await renderer.ssrLoadModule("/src/config/marketingPages.ts");
   const rootMarker = '<div id="root"></div>';
   const defaultHead = /<title>[^<]*<\/title>\s*<meta\s+name="description"\s+content="[^"]*"\s*\/?>/;
   if (!shell.includes(rootMarker) || !defaultHead.test(shell)) {
     throw new Error("Cannot locate the root or default metadata in the built Vite shell");
   }
-  // Generate after Workbox so the marketing document stays outside the PWA precache.
-  await writeFile(resolve(output, "landing.html"), shell
-    .replace(defaultHead, () => head)
-    .replace(rootMarker, () => `<div id="root" data-prerendered="landing">${markup}</div>`));
+
+  async function writePage(id, metadata, view) {
+    const head = renderToStaticMarkup(createElement(
+      Fragment,
+      null,
+      createElement("title", null, metadata.title),
+      ...metadata.meta.map(({ tagName, attributes }) => createElement(tagName, attributes)),
+      ...metadata.structuredData.map((entry) => createElement("script", {
+        type: "application/ld+json",
+        dangerouslySetInnerHTML: { __html: JSON.stringify(entry).replace(/</g, "\\u003c") },
+      })),
+    ));
+    const markup = renderToString(view);
+    await writeFile(resolve(output, id + ".html"), shell
+      .replace(defaultHead, () => head)
+      .replace(rootMarker, () => `<div id="root" data-prerendered="${id}">${markup}</div>`));
+  }
+
+  // Write marketing documents after Workbox so they stay outside the PWA precache.
+  await writePage("landing", landingMetadata, createElement(LandingView, { prerendered: true }));
+  for (const page of marketingPages) {
+    await writePage(page.slug, getMarketingMetadata(page),
+      createElement(MarketingPageView, { page, prerendered: true }));
+  }
 } finally {
   await renderer.close();
 }

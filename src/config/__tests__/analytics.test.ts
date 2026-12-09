@@ -24,9 +24,16 @@ describe("analytics config", () => {
     expect(isVkAdsPixelAllowedContext("kontrolsmen.ru", "/", "http:")).toBe(false);
   });
 
-  it("allows Metrika only on the marketing landing route", () => {
+  it("allows Metrika on the homepage and the three marketing topics", () => {
     expect(isYandexMetrikaAllowedContext("kontrolsmen.ru", "/")).toBe(true);
     expect(isYandexMetrikaAllowedContext("www.kontrolsmen.ru", "/")).toBe(true);
+    for (const pathname of ["/uchet-mashino-chasov/", "/zhurnal-raboty-tehniki/", "/uchet-uborki-snega/"]) {
+      expect(isYandexMetrikaAllowedContext("kontrolsmen.ru", pathname)).toBe(true);
+      expect(isYandexMetrikaAllowedContext("app.kontrolsmen.ru", pathname)).toBe(false);
+      expect(isYandexMetrikaAllowedContext("demo.kontrolsmen.ru", pathname)).toBe(false);
+      expect(isVkAdsPixelAllowedContext("kontrolsmen.ru", pathname, "https:")).toBe(false);
+    }
+    expect(isYandexMetrikaAllowedContext("kontrolsmen.ru", "/uchet-mashino-chasov")).toBe(false);
   });
 
   it("blocks Metrika on app, demo, and api hosts", () => {

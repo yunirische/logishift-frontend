@@ -1,4 +1,5 @@
-import { isMarketingHostname } from "./demo";
+import { isMarketingHostname, MARKETING_HOSTNAME } from "./demo";
+import { getMarketingPath, marketingPages } from "./marketingPages";
 
 export const ANALYTICS_CONSENT_STORAGE_KEY = "logishift.analytics-consent.v1";
 export const ANALYTICS_CONSENT_ACCEPTED = "accepted";
@@ -11,7 +12,7 @@ export type AnalyticsConsentChoice =
   | typeof ANALYTICS_CONSENT_ACCEPTED
   | typeof ANALYTICS_CONSENT_REJECTED;
 
-export const PUBLIC_MARKETING_ANALYTICS_PATHS = new Set(["/"]);
+export const PUBLIC_MARKETING_ANALYTICS_PATHS = new Set(["/", ...marketingPages.map(getMarketingPath)]);
 
 export const isPublicMarketingAnalyticsPath = (pathname: string): boolean =>
   PUBLIC_MARKETING_ANALYTICS_PATHS.has(pathname);
@@ -27,4 +28,4 @@ export const isVkAdsPixelAllowedContext = (
   pathname: string,
   protocol: string
 ): boolean =>
-  protocol === "https:" && hostname === "kontrolsmen.ru" && pathname === "/";
+  protocol === "https:" && hostname === MARKETING_HOSTNAME && pathname === "/";

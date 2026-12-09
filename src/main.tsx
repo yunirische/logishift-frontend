@@ -5,7 +5,9 @@ import './index.css'
 import { reconcilePwaServiceWorker } from './services/pwaServiceWorker'
 import LandingView from './views/LandingView'
 import AnalyticsConsent from './components/AnalyticsConsent'
-import { MARKETING_HOSTNAME } from './config/demo'
+import { isMarketingHostname } from './config/demo'
+import { getMarketingPage } from './config/marketingPages'
+import MarketingPageView from './views/MarketingPageView'
 
 // Global error handler for unhandled promise rejections
 window.addEventListener('unhandledrejection', (event) => {
@@ -19,17 +21,19 @@ window.addEventListener('unhandledrejection', (event) => {
 reconcilePwaServiceWorker();
 
 const root = document.getElementById('root')!
-if (
-  root.dataset.prerendered === 'landing' &&
-  window.location.hostname === MARKETING_HOSTNAME &&
-  window.location.pathname === '/'
-) {
-  ReactDOM.hydrateRoot(root, (
+const { hostname, pathname } = window.location
+const topic = isMarketingHostname(hostname) ? getMarketingPage(pathname) : undefined
+const prerendered = root.dataset.prerendered === (topic?.slug ?? 'landing')
+
+if (isMarketingHostname(hostname) && (topic || (pathname === '/' && prerendered))) {
+  const view = (
     <React.StrictMode>
-      <LandingView prerendered />
+      {topic ? <MarketingPageView page={topic} prerendered={prerendered} /> : <LandingView prerendered />}
       <AnalyticsConsent />
     </React.StrictMode>
-  ))
+  )
+  if (prerendered) ReactDOM.hydrateRoot(root, view)
+  else ReactDOM.createRoot(root).render(view)
 } else {
   ReactDOM.createRoot(root).render(
     <React.StrictMode>
