@@ -1,0 +1,137 @@
+name: SEO 2B Docker verification
+
+on:
+  push:
+    branches: [verify/seo2b-docker]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CANDIDATE_SHA: 69db456951c84cb9b0b01596ef52c043ed2101ad
+    steps:
+      - name: Check out the exact candidate
+        shell: bash
+        run: |
+          git init -q candidate
+          git -C candidate fetch --depth=1 --no-tags https://github.com/yunirische/logishift-frontend.git "$CANDIDATE_SHA"
+          git -C candidate checkout --quiet --detach FETCH_HEAD
+          test "$(git -C candidate rev-parse HEAD)" = "$CANDIDATE_SHA"
+
+      - name: Build the repository Dockerfile
+        working-directory: candidate
+        shell: bash
+        run: git archive HEAD | docker build --file Dockerfile --tag seo2b-verify:local -
+
+      - name: Verify the isolated Nginx container
+        working-directory: candidate
+        shell: bash
+        run: |
+          container=$(docker run --detach --network none seo2b-verify:local)
+          trap 'docker rm --force "$container" >/dev/null' EXIT
+          CONTAINER="$container" python3 - <<'PY'
+          import hashlib
+          import http.client
+          import io
+          import os
+          import pathlib
+          import re
+          import subprocess
+          import time
+          import xml.etree.ElementTree as ET
+
+          container = os.environ["CONTAINER"]
+          marketing_host = "kontrolsmen.ru"
+          pages = {
+              "/": ("landing", "Учёт смен спецтехники"),
+              "/uchet-mashino-chasov/": ("uchet-mashino-chasov", "Учёт машино-часов спецтехники по сменам"),
+              "/zhurnal-raboty-tehniki/": ("zhurnal-raboty-tehniki", "Электронный журнал работы спецтехники"),
+              "/uchet-uborki-snega/": ("uchet-uborki-snega", "Учёт работы снегоуборочной техники"),
+          }
+
+          class ResponseSocket:
+              def __init__(self, data):
+                  self.data = data
+
+              def makefile(self, *args):
+                  return io.BytesIO(self.data)
+
+          def get(host, path):
+              request = f"GET {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n"
+              data = subprocess.run(
+                  ["docker", "exec", "-i", container, "busybox", "nc", "-w", "5", "127.0.0.1", "80"],
+                  input=request.encode(), capture_output=True, check=True, timeout=10,
+              ).stdout
+              response = http.client.HTTPResponse(ResponseSocket(data))
+              response.begin()
+              return response.status, response.headers, response.read()
+
+          def checked(host, path, expected=200):
+              status, headers, body = get(host, path)
+              assert status == expected, f"{host}{path}: HTTP {status}, expected {expected}"
+              return headers, body
+
+          def passed(message):
+              print(f"PASS {message}", flush=True)
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+                  summary.write(f"- PASS {message}\n")
+
+          for attempt in range(10):
+              try:
+                  checked(marketing_host, "/")
+                  break
+              except (subprocess.SubprocessError, http.client.RemoteDisconnected):
+                  if attempt == 9:
+                      raise
+                  time.sleep(1)
+
+          for path, (document, h1) in pages.items():
+              _, body = checked(marketing_host, path)
+              html = body.decode()
+              assert f'data-prerendered="{document}"' in html, path
+              assert re.findall(r"<h1\b[^>]*>(.*?)</h1>", html, re.DOTALL) == [h1], path
+              canonical = re.findall(r'<link\b[^>]*\brel="canonical"\s+href="([^"]+)"', html)
+              assert canonical == [f"https://{marketing_host}{path}"], (path, canonical)
+              checked(marketing_host, f"/{document}.html", 404)
+              passed(f"{path} static HTML, H1, canonical, and direct HTML filename blocked")
+
+          query = "?utm_source=ci&utm_campaign=seo%20test&internal=1"
+          for path in list(pages)[1:]:
+              headers, _ = checked(marketing_host, path.rstrip("/") + query, 308)
+              assert headers["Location"] == f"https://{marketing_host}{path}{query}", path
+              passed(f"{path.rstrip('/')} redirects with the query intact")
+
+          shell = subprocess.check_output(
+              ["docker", "exec", container, "cat", "/usr/share/nginx/html/index.html"]
+          )
+          assert b'<div id="root"></div>' in shell and b'data-prerendered=' not in shell
+          for host in ("app.kontrolsmen.ru", "demo.kontrolsmen.ru"):
+              for path in ("/", "/uchet-mashino-chasov/"):
+                  _, body = checked(host, path)
+                  assert body == shell, (host, path)
+              _, body = checked(host, "/sw.js")
+              worker = body.decode()
+              assert "precacheAndRoute" in worker and "index.html" in worker, host
+              for document, _ in pages.values():
+                  assert f"{document}.html" not in worker, (host, document)
+              passed(f"{host} app shell and Workbox precache isolation")
+
+          _, body = checked(marketing_host, "/sitemap.xml")
+          urls = ET.fromstring(body).findall(".//{http://www.sitemaps.org/schemas/sitemap/0.9}loc")
+          assert [url.text for url in urls] == [f"https://{marketing_host}{path}" for path in pages]
+          passed("sitemap contains exactly four canonical URLs")
+
+          for asset in ("LogiShift_primer_otcheta.xlsx", "snow.webp"):
+              path = f"/demo-samples/{asset}"
+              _, body = checked(marketing_host, path)
+              assert body == pathlib.Path("public" + path).read_bytes() and body, asset
+              if asset.endswith(".xlsx"):
+                  assert hashlib.sha256(body).hexdigest() == "4286b803a3dad62470bc83b2e4f0ce93464ba8e63185e2d768f30cb0668e925c"
+              else:
+                  assert body.startswith(b"RIFF") and body[8:12] == b"WEBP"
+              passed(f"{asset} is served byte-for-byte")
+          PY
