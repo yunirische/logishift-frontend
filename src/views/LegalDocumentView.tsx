@@ -9,7 +9,6 @@ import {
   SUPPORT_EMAIL,
   SUPPORT_EMAIL_HREF,
   SUPPORT_PHONE,
-  SUPPORT_TELEGRAM_URL,
 } from "../config/legal";
 
 const LEGAL_META: Record<
@@ -52,27 +51,13 @@ type LegalDocumentViewProps = {
 
 const renderInlineLinks = (text: string) => {
   const parts = text.split(
-    /(support@kontrolsmen\.ru|\+7 347 216-32-37|https:\/\/t\.me\/logishift_support|https:\/\/kontrolsmen\.ru|https:\/\/app\.kontrolsmen\.ru|https:\/\/api\.kontrolsmen\.ru)/
+    /(support@kontrolsmen\.ru|\+7 347 216-32-37|https:\/\/kontrolsmen\.ru|https:\/\/app\.kontrolsmen\.ru|https:\/\/api\.kontrolsmen\.ru)/
   );
 
   return parts.map((part, index) => {
     if (part === SUPPORT_EMAIL) {
       return (
         <a key={`${part}-${index}`} href={SUPPORT_EMAIL_HREF} className="text-[#006497] hover:text-[#004f79]">
-          {part}
-        </a>
-      );
-    }
-
-    if (part === SUPPORT_TELEGRAM_URL) {
-      return (
-        <a
-          key={`${part}-${index}`}
-          href={SUPPORT_TELEGRAM_URL}
-          target="_blank"
-          rel="noreferrer"
-          className="text-[#006497] hover:text-[#004f79]"
-        >
           {part}
         </a>
       );

@@ -20,7 +20,6 @@ import {
   SUPPORT_EMAIL,
   SUPPORT_EMAIL_HREF,
   SUPPORT_PHONE,
-  SUPPORT_TELEGRAM_URL,
 } from "../config/legal";
 
 const LANDING_TITLE = "LogiShift — учёт и контроль смен транспорта и спецтехники";
@@ -245,12 +244,10 @@ const LandingView: React.FC<{ prerendered?: boolean }> = ({ prerendered = false 
                 <p>Работает в браузере. Установка не нужна.</p>
               </div>
               <a
-                href={SUPPORT_TELEGRAM_URL}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={SUPPORT_EMAIL_HREF}
                 className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#006497] underline underline-offset-4 hover:text-[#004f79] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
               >
-                Есть вопрос? Написать в Telegram
+                Есть вопрос? Написать нам
                 <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               </a>
             </div>
@@ -299,9 +296,7 @@ const LandingView: React.FC<{ prerendered?: boolean }> = ({ prerendered = false 
             </p>
           </div>
           <a
-            href={SUPPORT_TELEGRAM_URL}
-            target="_blank"
-            rel="noopener noreferrer"
+            href={SUPPORT_EMAIL_HREF}
             className="mt-4 inline-flex shrink-0 items-center justify-center rounded-xl bg-[#006497] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#004f79] sm:mt-0"
           >
             Обсудить условия
@@ -469,14 +464,6 @@ const LandingView: React.FC<{ prerendered?: boolean }> = ({ prerendered = false 
                 className="inline-flex w-fit flex-none items-center justify-start transition-colors hover:text-[#041627]"
               >
                 {SUPPORT_PHONE}
-              </a>
-              <a
-                href={SUPPORT_TELEGRAM_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex w-fit flex-none items-center justify-start transition-colors hover:text-[#041627]"
-              >
-                Написать в поддержку
               </a>
             </div>
           </div>

@@ -131,8 +131,8 @@ describe("Authenticated legal navigation", () => {
       expect.stringContaining("mailto:")
     );
     expect(
-      screen.getByRole("link", { name: /Написать в поддержку/i })
-    ).toHaveAttribute("href");
+      screen.getByTestId("authenticated-legal-menu-panel").querySelector('a[href*="t.me/"]')
+    ).not.toBeInTheDocument();
 
     await user.click(trigger);
 

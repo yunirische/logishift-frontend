@@ -3,7 +3,6 @@ import {
   PUBLIC_LEGAL_LINKS,
   SUPPORT_EMAIL,
   SUPPORT_EMAIL_HREF,
-  SUPPORT_TELEGRAM_URL,
 } from "../config/legal";
 import { ANALYTICS_CONSENT_OPEN_EVENT } from "../config/analytics";
 import { isMarketingHostname } from "../config/demo";
@@ -45,14 +44,6 @@ const LegalLinks: React.FC<LegalLinksProps> = ({
         >
           <a href={SUPPORT_EMAIL_HREF} className={anchorClassName}>
             {SUPPORT_EMAIL}
-          </a>
-          <a
-            href={SUPPORT_TELEGRAM_URL}
-            target="_blank"
-            rel="noreferrer"
-            className={anchorClassName}
-          >
-            Написать в поддержку
           </a>
         </div>
       )}

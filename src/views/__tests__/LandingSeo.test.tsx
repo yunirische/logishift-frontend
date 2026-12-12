@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import LandingView from "../LandingView";
 import LegalDocumentView from "../LegalDocumentView";
 import Login from "../../components/Login";
-import { SUPPORT_TELEGRAM_URL } from "../../config/legal";
+import { SUPPORT_EMAIL_HREF } from "../../config/legal";
 
 const LANDING_DESCRIPTION =
   "LogiShift — учёт и контроль смен транспорта и спецтехники: техника, водители, объекты, фото, комментарии, история и журнал действий.";
@@ -294,9 +294,7 @@ describe("Landing product copy", () => {
     expect(within(offerBanner).getByText("Начните с поддержкой команды LogiShift")).toBeInTheDocument();
     expect(within(offerBanner).getByText("Поможем настроить технику, водителей и объекты, а также предоставим расширенный доступ на период знакомства с сервисом.")).toBeInTheDocument();
     const supportLink = within(offerBanner).getByRole("link", { name: "Обсудить условия" });
-    expect(supportLink).toHaveAttribute("href", SUPPORT_TELEGRAM_URL);
-    expect(supportLink).toHaveAttribute("target", "_blank");
-    expect(supportLink).toHaveAttribute("rel", "noopener noreferrer");
+    expect(supportLink).toHaveAttribute("href", SUPPORT_EMAIL_HREF);
     expect(within(offerBanner).queryByRole("button", { name: "Узнать условия" })).not.toBeInTheDocument();
 
     const tariffSection = screen.getByRole("heading", { name: "Начните с бесплатного тарифа" }).closest("section")!;
@@ -335,10 +333,8 @@ describe("Landing product copy", () => {
     const heroHeading = screen.getByRole("heading", { level: 1 });
     const heroSection = heroHeading.closest("section");
     expect(heroSection).not.toBeNull();
-    const heroSupport = within(heroSection!).getByRole("link", { name: "Есть вопрос? Написать в Telegram" });
-    expect(heroSupport).toHaveAttribute("href", SUPPORT_TELEGRAM_URL);
-    expect(heroSupport).toHaveAttribute("target", "_blank");
-    expect(heroSupport).toHaveAttribute("rel", "noopener noreferrer");
+    const heroSupport = within(heroSection!).getByRole("link", { name: "Есть вопрос? Написать нам" });
+    expect(heroSupport).toHaveAttribute("href", SUPPORT_EMAIL_HREF);
     expect(screen.getByText("Руководитель отправляет ссылку-приглашение. Водитель регистрируется с email и паролем, входит в сервис, выбирает технику и объект. Фото добавляет по требованиям объекта. Устанавливать приложение не нужно.")).toBeInTheDocument();
     const heroDemoCta = within(heroSection!).getByRole("link", {
       name: "Посмотреть демо",

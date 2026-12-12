@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import LegalLinks from "../LegalLinks";
-import { PUBLIC_LEGAL_LINKS, SUPPORT_EMAIL } from "../../config/legal";
+import { PUBLIC_LEGAL_LINKS, SUPPORT_EMAIL, SUPPORT_EMAIL_HREF } from "../../config/legal";
 
 const { mockIsMarketingHostname } = vi.hoisted(() => ({
   mockIsMarketingHostname: vi.fn(),
@@ -28,9 +28,6 @@ describe("LegalLinks", () => {
     render(<LegalLinks showSupport={false} />);
 
     expect(screen.queryByText(SUPPORT_EMAIL)).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("link", { name: /Написать в поддержку/i })
-    ).not.toBeInTheDocument();
     PUBLIC_LEGAL_LINKS.forEach((link) => {
       expect(screen.getByRole("link", { name: link.label })).toBeInTheDocument();
     });
@@ -44,10 +41,9 @@ describe("LegalLinks", () => {
 
     render(<LegalLinks compact />);
 
-    expect(screen.getByText(SUPPORT_EMAIL)).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: /Написать в поддержку/i })
-    ).toBeInTheDocument();
+      screen.getByRole("link", { name: SUPPORT_EMAIL })
+    ).toHaveAttribute("href", SUPPORT_EMAIL_HREF);
     expect(
       screen.queryByRole("button", { name: /Настройки cookies/i })
     ).not.toBeInTheDocument();

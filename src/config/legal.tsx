@@ -4,7 +4,6 @@ export const LEGAL_REVISION_LABEL = "Редакция от 25.06.2026";
 export const SUPPORT_EMAIL = "support@kontrolsmen.ru";
 export const SUPPORT_EMAIL_HREF = `mailto:${SUPPORT_EMAIL}`;
 export const SUPPORT_PHONE = "+7 347 216-32-37";
-export const SUPPORT_TELEGRAM_URL = "https://t.me/logishift_support";
 export const LEGAL_DOCUMENT_VERSION = "2026-06-25";
 export const REQUIRED_CONSENT_VERSIONS = {
   offer: LEGAL_DOCUMENT_VERSION,
@@ -142,7 +141,6 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentKey, LegalDocument> = {
         bullets: [
           SUPPORT_EMAIL,
           SUPPORT_PHONE,
-          SUPPORT_TELEGRAM_URL,
         ],
       },
       {
@@ -400,7 +398,6 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentKey, LegalDocument> = {
         bullets: [
           SUPPORT_EMAIL,
           SUPPORT_PHONE,
-          SUPPORT_TELEGRAM_URL,
         ],
       },
     ],
@@ -429,7 +426,6 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentKey, LegalDocument> = {
         bullets: [
           `Email: ${SUPPORT_EMAIL}`,
           `Телефон: ${SUPPORT_PHONE}`,
-          `Telegram: ${SUPPORT_TELEGRAM_URL}`,
         ],
       },
       {

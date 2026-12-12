@@ -19,11 +19,10 @@ import {
 } from "../types";
 import { useAuth } from "../context/AuthContext";
 import { BILLING_CHECKOUT_PLAN_CODES, PUBLIC_TARIFFS } from "../config/tariffs";
-import { SUPPORT_TELEGRAM_URL } from "../config/legal";
+import { SUPPORT_EMAIL_HREF } from "../config/legal";
 import { useTenantBillingSummary } from "../hooks/useTenantBillingSummary";
 import { entitlementSourceLabel, resolveEffectiveBillingDisplay } from "../utils/effectiveBilling";
 
-const SUPPORT_URL = SUPPORT_TELEGRAM_URL;
 const CHECKOUT_UNAVAILABLE_MESSAGE =
   "Онлайн-оплата пока недоступна. Напишите в поддержку.";
 const BILLING_LOAD_ERROR_MESSAGE =
@@ -539,9 +538,7 @@ const BillingView: React.FC<BillingViewProps> = ({ returnMode }) => {
                     <p className="text-sm font-semibold text-[#041627]">Оплата пока недоступна</p>
                     <p className="mt-1 text-sm leading-6 text-slate-600">{checkoutError}</p>
                     <a
-                      href={SUPPORT_URL}
-                      target="_blank"
-                      rel="noreferrer"
+                      href={SUPPORT_EMAIL_HREF}
                       className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-[#006497] hover:text-[#004f79]"
                     >
                       Написать в поддержку

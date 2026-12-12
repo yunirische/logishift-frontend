@@ -4,6 +4,7 @@ import { LoginView } from "../LoginView";
 import {
   PUBLIC_LEGAL_LINKS,
   SUPPORT_EMAIL,
+  SUPPORT_EMAIL_HREF,
   SUPPORT_PHONE,
 } from "../../config/legal";
 
@@ -63,22 +64,20 @@ describe("Public legal links", () => {
   });
 
   it("keeps the shared legal links block on the login page", () => {
-    render(<LoginView />);
+    const { container } = render(<LoginView />);
 
-    expect(screen.getByText(SUPPORT_EMAIL)).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: /Написать в поддержку/i })
-    ).toBeInTheDocument();
+      screen.getByRole("link", { name: SUPPORT_EMAIL })
+    ).toHaveAttribute("href", SUPPORT_EMAIL_HREF);
+    expect(container.querySelector('a[href*="t.me/"]')).not.toBeInTheDocument();
   });
 
   it("renders landing support links only once and keeps legal links", () => {
-    render(<LandingView />);
+    const { container } = render(<LandingView />);
 
     expect(screen.getAllByText(SUPPORT_EMAIL)).toHaveLength(1);
     expect(screen.getAllByText(SUPPORT_PHONE)).toHaveLength(1);
-    expect(
-      screen.getAllByRole("link", { name: /Написать в поддержку/i })
-    ).toHaveLength(1);
+    expect(container.querySelector('a[href*="t.me/"]')).not.toBeInTheDocument();
 
     PUBLIC_LEGAL_LINKS.forEach((link) => {
       expect(screen.getByRole("link", { name: link.label })).toBeInTheDocument();
