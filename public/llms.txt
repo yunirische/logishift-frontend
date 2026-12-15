@@ -10,5 +10,6 @@ LogiShift позволяет водителю начать смену с тел�
 - [Учёт машино-часов](https://kontrolsmen.ru/uchet-mashino-chasov/): продолжительность смен, история и аналитика часов.
 - [Журнал работы спецтехники](https://kontrolsmen.ru/zhurnal-raboty-tehniki/): фильтры, фотографии, пример Excel и выгрузка данных.
 - [Учёт уборки снега](https://kontrolsmen.ru/uchet-uborki-snega/): смены по объектам и подтверждение работ фотографиями.
+- [Справка ЭСМ-7](https://kontrolsmen.ru/esm-7/): бланк и пример в Excel, инструкция по заполнению.
 - [Демонстрация](https://demo.kontrolsmen.ru/): демонстрационная версия LogiShift.
 - [Регистрация компании](https://app.kontrolsmen.ru/register): создание компании и учетной записи администратора.

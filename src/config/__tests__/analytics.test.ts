@@ -24,10 +24,10 @@ describe("analytics config", () => {
     expect(isVkAdsPixelAllowedContext("kontrolsmen.ru", "/", "http:")).toBe(false);
   });
 
-  it("allows Metrika on the homepage and the three marketing topics", () => {
+  it("allows Metrika on the homepage and marketing topics", () => {
     expect(isYandexMetrikaAllowedContext("kontrolsmen.ru", "/")).toBe(true);
     expect(isYandexMetrikaAllowedContext("www.kontrolsmen.ru", "/")).toBe(true);
-    for (const pathname of ["/uchet-mashino-chasov/", "/zhurnal-raboty-tehniki/", "/uchet-uborki-snega/"]) {
+    for (const pathname of ["/uchet-mashino-chasov/", "/zhurnal-raboty-tehniki/", "/uchet-uborki-snega/", "/esm-7/"]) {
       expect(isYandexMetrikaAllowedContext("kontrolsmen.ru", pathname)).toBe(true);
       expect(isYandexMetrikaAllowedContext("app.kontrolsmen.ru", pathname)).toBe(false);
       expect(isYandexMetrikaAllowedContext("demo.kontrolsmen.ru", pathname)).toBe(false);

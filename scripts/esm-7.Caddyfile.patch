@@ -1,0 +1,8 @@
+--- a/Caddyfile
++++ b/Caddyfile
+@@ -34 +34 @@
+-	@frontend_shell path / /offer /privacy /personal-data-consent /payment-and-refund /contacts /uchet-mashino-chasov /uchet-mashino-chasov/ /zhurnal-raboty-tehniki /zhurnal-raboty-tehniki/ /uchet-uborki-snega /uchet-uborki-snega/
++	@frontend_shell path / /offer /privacy /personal-data-consent /payment-and-refund /contacts /uchet-mashino-chasov /uchet-mashino-chasov/ /zhurnal-raboty-tehniki /zhurnal-raboty-tehniki/ /uchet-uborki-snega /uchet-uborki-snega/ /esm-7 /esm-7/
+@@ -87 +87 @@
+-	@marketing_examples path /demo-samples/LogiShift_primer_otcheta.xlsx /demo-samples/snow.webp
++	@marketing_examples path /demo-samples/LogiShift_primer_otcheta.xlsx /demo-samples/snow.webp /forms/esm-7-blank.xlsx /forms/esm-7-example.xlsx

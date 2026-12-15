@@ -14,6 +14,10 @@ const YANDEX_METRIKA_SCRIPT_SRC = `https://mc.yandex.ru/metrika/tag.js?id=${YAND
 
 let initializedCounterId: number | null = null;
 
+export function trackMarketingGoal(goal: string) {
+  if (initializedCounterId) window.ym?.(initializedCounterId, "reachGoal", goal);
+}
+
 const setupYandexMetrikaStub = () => {
   if (typeof window.ym === "function") return;
 

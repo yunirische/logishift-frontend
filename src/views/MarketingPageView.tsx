@@ -5,6 +5,43 @@ import BrandLogo from "../components/BrandLogo";
 import LegalLinks from "../components/LegalLinks";
 import { MarketingLink, useMarketingPageView } from "../components/MarketingLink";
 import PageMetadata from "../components/PageMetadata";
+import { trackMarketingGoal } from "../services/yandexMetrika";
+
+function EsmDownloads() {
+  return (
+    <>
+      <div className="mt-5 flex flex-wrap gap-3">
+        <a href="/forms/esm-7-blank.xlsx" download onClick={() => trackMarketingGoal("esm7_blank")}
+          className="inline-flex min-h-12 items-center rounded-2xl bg-[#006497] px-5 font-semibold text-white hover:bg-[#004f79]">
+          Скачать бланк Excel
+        </a>
+        <a href="/forms/esm-7-example.xlsx" download onClick={() => trackMarketingGoal("esm7_example")}
+          className="inline-flex min-h-12 items-center rounded-2xl border border-[#041627] bg-white px-5 font-semibold text-[#041627] hover:bg-slate-100">
+          Скачать заполненный пример
+        </a>
+      </div>
+      <p className="mt-3 text-sm text-slate-600">Бесплатно, без регистрации и ввода контактов. Оба файла XLSX можно редактировать. Данные в примере вымышлены.</p>
+    </>
+  );
+}
+
+function EsmNotes() {
+  return (
+    <>
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 text-sm leading-6 text-slate-700">
+        <h2 className="text-base font-bold text-[#041627]">Обязательно ли использовать форму ЭСМ-7?</h2>
+        <p className="mt-2">С 2013 года для коммерческих организаций эта унифицированная форма по общему правилу необязательна. Проверьте условия договора и форму, утверждённую руководителем. Первичный документ должен содержать обязательные реквизиты по <a className="text-[#006497] underline" href="https://www.consultant.ru/document/cons_doc_LAW_122855/b24121ba7152f33673608559f2ca844ef5b6a74c/">ст. 9 закона № 402-ФЗ</a>.</p>
+        <p className="mt-2">ОКУД 0340007. Постановление Госкомстата России от 28.11.1997 № 78 — <a className="text-[#006497] underline" href="https://www.consultant.ru/document/cons_doc_LAW_23913/6db275955a075091d6a558aec82045ef4f722b11/">форма справки</a> и <a className="text-[#006497] underline" href="https://www.consultant.ru/document/cons_doc_LAW_23913/6dd2cb534f1b94ee4a883e8ca112af6f1f975164/">указания по применению</a>.</p>
+      </section>
+      <section className="rounded-2xl bg-sky-50 p-5">
+        <h2 className="font-bold text-[#041627]">Где сверить данные перед заполнением</h2>
+        <p className="mt-2 text-sm leading-6 text-slate-700">В LogiShift водитель отмечает начало и конец смены и прикладывает фотографии. Руководитель может сверить технику, объект и время с рапортом. Справку ЭСМ-7 сервис автоматически не формирует.</p>
+        <MarketingLink href={getDemoEntryUrl()} action="demo" onClickCapture={() => trackMarketingGoal("esm7_demo")}
+          className="mt-3 inline-block font-semibold text-[#006497] underline">Посмотреть демо LogiShift</MarketingLink>
+      </section>
+    </>
+  );
+}
 
 export function getMarketingMetadata(page: MarketingPage) {
   return {
@@ -42,13 +79,16 @@ export default function MarketingPageView({ page, prerendered = false }: { page:
         <div className="mx-auto max-w-5xl px-5 pb-7 pt-5 sm:px-8 sm:pb-12 sm:pt-12">
           <h1 className="max-w-3xl text-[26px] font-bold leading-tight tracking-tight text-[#041627] sm:text-5xl">{page.title}</h1>
           <p className="mt-3 max-w-2xl text-base leading-6 text-slate-700 sm:text-lg sm:leading-relaxed">{page.intro}</p>
-          <div className="mt-4 flex flex-wrap gap-2 sm:mt-5 sm:gap-3">
-            <MarketingLink href={getProductionAppUrl("/register")} action="registration" className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#006497] px-5 font-semibold text-white hover:bg-[#004f79]">Начать бесплатно</MarketingLink>
-            <MarketingLink href={getDemoEntryUrl()} action="demo" className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-[#041627] bg-white px-5 font-semibold text-[#041627] hover:bg-slate-100">Посмотреть демо</MarketingLink>
-          </div>
+          {page.slug === "esm-7" ? <EsmDownloads /> : (
+            <div className="mt-4 flex flex-wrap gap-2 sm:mt-5 sm:gap-3">
+              <MarketingLink href={getProductionAppUrl("/register")} action="registration" className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#006497] px-5 font-semibold text-white hover:bg-[#004f79]">Начать бесплатно</MarketingLink>
+              <MarketingLink href={getDemoEntryUrl()} action="demo" className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-[#041627] bg-white px-5 font-semibold text-[#041627] hover:bg-slate-100">Посмотреть демо</MarketingLink>
+            </div>
+          )}
         </div>
       </div>
       <main className="mx-auto max-w-5xl space-y-6 px-5 py-7 sm:px-8 sm:py-10">
+        {page.slug === "esm-7" && <h2 className="text-2xl font-bold text-[#041627]">Как заполнить ЭСМ-7</h2>}
         <div className="grid gap-3 md:grid-cols-3">
           {page.steps.map(step => (
             <section key={step.title} className="rounded-2xl border border-slate-200 bg-white p-5">
@@ -57,6 +97,7 @@ export default function MarketingPageView({ page, prerendered = false }: { page:
             </section>
           ))}
         </div>
+        {page.slug === "esm-7" && <EsmNotes />}
         {"resource" in page && (page.resource === "xlsx" ? (
           <section className="rounded-2xl border border-slate-200 bg-white p-5">
             <h2 className="font-bold text-[#041627]">Пример отчёта Excel</h2>
