@@ -147,3 +147,141 @@ it.each(["PAID_RENEWAL_NOT_AVAILABLE","CHECKOUT_RESULT_PENDING","CHECKOUT_REVIEW
   const message=code==="PAID_RENEWAL_NOT_AVAILABLE"?/Досрочная оплата недоступна/:code==="CHECKOUT_RESULT_PENDING"?/восстановит существующий платёж/:/Не оплачивайте повторно/;
   expect(await screen.findByText(message)).toBeInTheDocument();
 });
+
+it.each(["admin", "foreman"])("shows last trial day for %s without opening checkout", async (role) => {
+  mockState.role = role;
+  mockState.billing = {
+    ...mockState.billing,
+    commercial_version: 2,
+    server_time: "2026-12-20T12:00:00Z",
+    entitlement: { source: "trial", status: "active", expires_at: "2026-12-21T12:00:00Z" },
+    offers: [{ code: "start", name: "Старт", price_monthly: 1490, limit_machines: 5, limit_drivers: 10, limit_sites: 5 }],
+    can_checkout: false,
+    checkout_denial: "TRIAL_ACTIVE",
+  };
+  await renderBilling();
+  expect(screen.getByText("Осталось дней: 1")).toBeInTheDocument();
+  expect(screen.getByText(/Оплата откроется после окончания пробного периода/)).toBeInTheDocument();
+  expect(card("Старт").getByRole("button")).toBeDisabled();
+  expect(screen.queryByRole("group", { name: "Тариф Бизнес" })).not.toBeInTheDocument();
+});
+
+it("shows a newly registered company's full trial from server time", async () => {
+  mockState.billing = {
+    ...mockState.billing,
+    commercial_version: 2,
+    server_time: "2026-12-01T10:00:00Z",
+    entitlement: { source: "trial", status: "active", starts_at: "2026-12-01T10:00:00Z", expires_at: "2026-12-31T10:00:00Z" },
+    trial: { starts_at: "2026-12-01T10:00:00Z", expires_at: "2026-12-31T10:00:00Z", status: "active" },
+    offers: [{ code: "start", name: "Старт", price_monthly: 1490, limit_machines: 5, limit_drivers: 10, limit_sites: 5 }],
+    can_checkout: false,
+    checkout_denial: "TRIAL_ACTIVE",
+  };
+  await renderBilling();
+  expect(screen.getByText("Осталось дней: 30")).toBeInTheDocument();
+  expect(screen.getByText(/Оплата откроется после окончания пробного периода/)).toBeInTheDocument();
+  expect(card("Старт").getByRole("button")).toBeDisabled();
+});
+
+it("shows expired paid access and leaves the server approved restoration action available", async () => {
+  mockState.billing = {
+    ...mockState.billing,
+    commercial_version: 2,
+    server_time: "2026-12-22T10:00:00Z",
+    restricted: true,
+    entitlement: { source: "restricted", status: "restricted", starts_at: null, expires_at: "2026-12-21T10:00:00Z" },
+    effective_plan: { code: "restricted", name: "Ограниченный режим", limit_machines: 0, limit_drivers: 0, limit_sites: 0 },
+    shift_access: { create: false, finish_open: true },
+    offers: [{ code: "start", name: "Старт", price_monthly: 1490, limit_machines: 5, limit_drivers: 10, limit_sites: 5 }],
+    can_checkout: true,
+    checkout_denial: null,
+    checkout_plans: { start: allowed(), business: allowed(), company: allowed() },
+  };
+  await renderBilling();
+  expect(screen.getByText(/Открытую смену можно завершить/)).toBeInTheDocument();
+  const buy = card("Старт").getByRole("button", { name: "Перейти к оплате" });
+  expect(buy).toBeEnabled();
+  fireEvent.click(buy);
+  await waitFor(() => expect(createBillingCheckout).toHaveBeenCalledWith("start"));
+});
+
+it("refreshes the server after a payment return without treating the redirect as proof", async () => {
+  vi.useFakeTimers();
+  mockRefreshBilling
+    .mockResolvedValueOnce({ ...mockState.billing, last_payment: { status: "pending" } })
+    .mockResolvedValueOnce({ ...mockState.billing, last_payment: { status: "succeeded" } });
+  try {
+    await act(async () => { render(<BillingView returnMode="success" />); });
+    expect(screen.getByText("Платеж проверяется")).toBeInTheDocument();
+    expect(mockRefreshBilling).toHaveBeenCalledTimes(1);
+    await act(() => vi.advanceTimersByTimeAsync(2500).then(() => undefined));
+    expect(mockRefreshBilling).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it.each([["admin", 375], ["admin", 1440], ["foreman", 375], ["foreman", 1440]] as const)("keeps billing actions available for %s at %i px", async (role, width) => {
+  mockState.role = role;
+  Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
+  mockState.billing = {
+    ...mockState.billing,
+    commercial_version: 2,
+    server_time: "2026-12-01T10:00:00Z",
+    entitlement: { source: "trial", status: "active", starts_at: "2026-12-01T10:00:00Z", expires_at: "2026-12-31T10:00:00Z" },
+    trial: { starts_at: "2026-12-01T10:00:00Z", expires_at: "2026-12-31T10:00:00Z", status: "active" },
+    offers: [{ code: "start", name: "Старт", price_monthly: 1490, limit_machines: 5, limit_drivers: 10, limit_sites: 5 }],
+    can_checkout: false,
+    checkout_denial: "TRIAL_ACTIVE",
+  };
+  await renderBilling();
+  expect(screen.getByText("Осталось дней: 30")).toBeInTheDocument();
+  expect(screen.getByRole("group", { name: "Тариф Старт" })).toBeVisible();
+  expect(card("Старт").getByRole("button")).toBeVisible();
+  expect(card("Старт").getByRole("button")).toBeDisabled();
+});
+
+it("shows restoration before resource changes when access is restricted", async () => {
+  mockState.billing = {
+    ...mockState.billing,
+    commercial_version: 2,
+    entitlement: { source: "restricted", status: "restricted", expires_at: null },
+    restricted: true,
+    offers: [],
+    overages: { trucks: 7, drivers: 8, sites: 4 },
+  };
+  await renderBilling();
+  expect(screen.getByRole("link", { name: "Посмотреть тарифы" })).toBeInTheDocument();
+  expect(screen.getByText(/Открытую смену можно завершить/)).toBeInTheDocument();
+  expect(screen.queryByText(/Сверх лимита/)).not.toBeInTheDocument();
+});
+
+it.each([
+  ["free", "Бесплатный"],
+  ["pilot", "Пилотный"],
+  ["internal_demo", "Внутренний"],
+  ["individual", "Индивидуальный"],
+])("shows the effective source for %s without creating a countdown", async (source, label) => {
+  mockState.billing.entitlement = { source, status: "active", starts_at: null, expires_at: null };
+  mockState.billing.server_time = "2026-12-21T12:00:00Z";
+  await renderBilling();
+  expect(within(screen.getByText(/Источник:/)).getByText(label)).toBeInTheDocument();
+  expect(screen.queryByText(/Осталось дней/)).not.toBeInTheDocument();
+});
+
+it("shows paid limits and keeps the remediation entry available", async () => {
+  mockState.billing = {
+    ...mockState.billing,
+    commercial_version: 2,
+    server_time: "2026-12-21T12:00:00Z",
+    entitlement: { source: "paid", status: "active", expires_at: "2027-01-21T12:00:00Z" },
+    effective_plan: { code: "start", name: "Старт", limit_machines: 5, limit_drivers: 10, limit_sites: 5 },
+    overages: { trucks: 7, drivers: 8, sites: 4 },
+    shift_access: { create: false, finish_open: true },
+    offers: [],
+  };
+  await renderBilling();
+  expect(screen.getByText("Осталось дней: 31")).toBeInTheDocument();
+  expect(screen.getByText(/машины — 7, водители — 8, объекты — 4/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Управлять активными ресурсами" })).toBeEnabled();
+});

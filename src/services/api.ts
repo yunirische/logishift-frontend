@@ -38,6 +38,8 @@ export enum ApiErrorType {
 // Backend error codes (from response.error.code)
 export enum BackendErrorCode {
   TOKEN_EXPIRED = 'TOKEN_EXPIRED',
+  DRIVER_SHIFT_OPEN = 'DRIVER_SHIFT_OPEN',
+  LIMIT_REACHED = 'LIMIT_REACHED',
   INVALID_TOKEN = 'INVALID_TOKEN',
   MISSING_TOKEN = 'MISSING_TOKEN',
   AUTH_ERROR = 'AUTH_ERROR',
@@ -237,7 +239,7 @@ export const apiRequest = async (endpoint: string, options: any = {}) => {
       try {
         const errorData = await response.json();
         errorMessage = errorData.detail || errorData.message || errorData.error || errorMessage;
-        backendCode = errorData.code as BackendErrorCode;
+        backendCode = (errorData.code || errorData.error) as BackendErrorCode;
       } catch {
         // If response is not JSON, use default message
       }
@@ -749,6 +751,15 @@ export const getTenantBilling = async (): Promise<TenantBillingSummary> => {
     : null;
 
   return {
+    commercial_version: data.commercial_version,
+    server_time: data.server_time,
+    trial: data.trial,
+    restricted: data.restricted,
+    shift_access: data.shift_access,
+    offers: data.offers,
+    overages: data.overages,
+    can_checkout: typeof data.can_checkout === "boolean" ? data.can_checkout : undefined,
+    checkout_denial: data.checkout_denial,
     current_plan: currentPlan
       ? {
           code: currentPlan.code,
@@ -829,12 +840,24 @@ export const getBillingPayments = async (): Promise<BillingPaymentSummary[]> => 
 
 const checkoutRequests = new Map<string, Promise<BillingCheckoutResponse>>();
 
+const checkoutStorageKey = (user: User, code: string) =>
+  `logishift_checkout_intent_v1:${user.tenant_id}:${user.id}:${code}`;
+
+export const hasBillingCheckoutIntent = (code: string): boolean => {
+  const user = getUserInfo();
+  try {
+    return Boolean(user && sessionStorage.getItem(checkoutStorageKey(user, code)));
+  } catch {
+    return false;
+  }
+};
+
 export const createBillingCheckout = (
   planCode: string
 ): Promise<BillingCheckoutResponse> => {
   const user = getUserInfo();
   if (!user?.id || !user.tenant_id) return Promise.reject(new Error("Для оплаты требуется повторный вход."));
-  const storageKey = `logishift_checkout_intent_v1:${user.tenant_id}:${user.id}:${planCode}`;
+  const storageKey = checkoutStorageKey(user, planCode);
   const active = checkoutRequests.get(storageKey);
   if (active) return active;
   let checkoutIntentId: string;

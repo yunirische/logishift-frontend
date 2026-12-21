@@ -171,7 +171,7 @@ const Dashboard: React.FC<{ onNavigate: (tab: string) => void }> = ({
     isAdminView && usage !== null && onboardingSteps.some((step) => !step.done);
   const currentPlanLabel = isBillingLoading
     ? "Загрузка тарифа..."
-    : billing?.current_plan?.name || "Не удалось загрузить тариф";
+    : (billing?.effective_plan ?? billing?.current_plan)?.name || "Не удалось загрузить тариф";
 
   const refreshStatus = useCallback(async () => {
     try {
@@ -307,6 +307,7 @@ const Dashboard: React.FC<{ onNavigate: (tab: string) => void }> = ({
           </div>
           <button
             onClick={() => setShowManualModal(true)}
+            disabled={billing?.shift_access?.create === false}
             className="min-h-11 w-full lg:w-auto shrink-0 px-3 py-2 bg-amber-500 text-slate-900 text-sm font-semibold rounded-lg hover:bg-amber-600 transition-colors flex items-center justify-center gap-2"
           >
             <Plus size={18} className="shrink-0" aria-hidden="true" />
@@ -439,7 +440,10 @@ const Dashboard: React.FC<{ onNavigate: (tab: string) => void }> = ({
         </div>
 
         {/* Модальное окно для ручной смены */}
-        {showManualModal && (
+        {billing?.shift_access?.create === false && (
+          <p className="text-sm text-amber-900">Создание смен недоступно. Проверьте условия доступа в разделе «Тариф».</p>
+        )}
+        {showManualModal && billing?.shift_access?.create !== false && (
           <Suspense fallback={<div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
             <div className="bg-white rounded-lg p-8 text-center">Загрузка...</div>
           </div>}>

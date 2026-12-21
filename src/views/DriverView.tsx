@@ -1,3 +1,4 @@
+import { useTenantBillingSummary } from "../hooks/useTenantBillingSummary";
 import { useActionDialog } from "../components/ActionDialog";
 import {
   AlertCircle,
@@ -157,6 +158,8 @@ export const DriverView: React.FC<DriverViewProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const isDemoMode = isDemoTenantId(user?.tenant_id);
+  const { billing } = useTenantBillingSummary({ autoLoad: Boolean(user) && !isDemoMode && !focusHistory });
+  const startBlocked = billing?.shift_access?.create === false;
   const compactDemo = isDemoMode && demoScenarioFirst && !focusHistory;
   const [editingDemoSelection, setEditingDemoSelection] = useState(false);
   const selectedDemoTruck = trucks.find(truck => String(truck.id) === selectedTruck);
@@ -900,7 +903,7 @@ export const DriverView: React.FC<DriverViewProps> = ({
   );
 
   const handleStart = async () => {
-    if (!selectedTruck || !selectedSite) return;
+    if (startBlocked || !selectedTruck || !selectedSite) return;
 
     setLoading(true);
     setActionMessage({ show: false, message: "", type: "info" });
@@ -1772,7 +1775,7 @@ export const DriverView: React.FC<DriverViewProps> = ({
               <div className="space-y-2">
                 <Button
                   onClick={handleStart}
-                  disabled={!selectedTruck || !selectedSite}
+                  disabled={startBlocked || !selectedTruck || !selectedSite}
                   data-testid="start-shift-button"
                   className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#0a192f] py-3 text-base font-bold text-white shadow-lg shadow-[#0a192f]/20 transition-all hover:bg-[#152238] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
                   isLoading={loading}
@@ -1786,7 +1789,11 @@ export const DriverView: React.FC<DriverViewProps> = ({
                   role="status"
                   aria-live="polite"
                 >
-                  {startDisabledReason || "Смена может быть начата."}
+                  {startBlocked
+                    ? billing?.restricted
+                      ? "Доступ ограничен. Обратитесь к администратору компании."
+                      : "Новая смена недоступна. Администратор может проверить лимиты тарифа."
+                    : startDisabledReason || "Смена может быть начата."}
                 </div>
               </div>
             ) : workflowState === "active" ? (

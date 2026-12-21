@@ -1,3 +1,4 @@
+import BillingResources from "../components/BillingResources";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
@@ -10,6 +11,7 @@ import {
 } from "lucide-react";
 import {
   createBillingCheckout,
+  hasBillingCheckoutIntent,
   getBillingPayments,
   ApiErrorType,
 } from "../services/api";
@@ -267,18 +269,11 @@ const BillingView: React.FC<BillingViewProps> = ({ returnMode }) => {
 
     void retryUntilSettled();
 
-    const handleFocus = () => {
-      void refreshBillingSummary();
-    };
-
-    window.addEventListener("focus", handleFocus);
-
     return () => {
       isCancelled = true;
       if (timerId !== null) {
         window.clearTimeout(timerId);
       }
-      window.removeEventListener("focus", handleFocus);
     };
   }, [refreshBillingSummary, returnMode]);
 
@@ -300,12 +295,25 @@ const BillingView: React.FC<BillingViewProps> = ({ returnMode }) => {
     }
   };
 
+  const canBuy = (code: string) =>
+    !isLoading && !billingError && billing?.checkout_plans?.[code]?.allowed === true &&
+    (billing.commercial_version === 2 || billing.offers !== undefined
+      ? billing.can_checkout === true && billing.offers?.some(offer => offer.code === code) === true
+      : billing.can_checkout !== false);
+
+  const pendingPlan = billing?.checkout_denial === "CHECKOUT_ALREADY_PENDING"
+    ? billing.last_payment?.plan_code
+    : undefined;
+  const resumePlan = pendingPlan && hasBillingCheckoutIntent(pendingPlan) ? pendingPlan : null;
+
   const handleCheckout = async (planCode: string) => {
     if (checkoutInFlight.current) return;
     if (!isAdmin) {
       setCheckoutError("Оплату может запустить только администратор компании.");
       return;
     }
+
+    if (!canBuy(planCode) && resumePlan !== planCode) return;
 
     checkoutInFlight.current = true;
     setCheckoutPlanCode(planCode);
@@ -346,6 +354,10 @@ const BillingView: React.FC<BillingViewProps> = ({ returnMode }) => {
 
   const effectiveBilling = resolveEffectiveBillingDisplay(billing);
   const effectivePlan = effectiveBilling.plan;
+  const restricted = billing?.restricted ?? effectiveBilling.status === "restricted";
+  const remaining = billing?.server_time && effectiveBilling.expiresAt
+    ? Math.max(0, Math.ceil((Date.parse(effectiveBilling.expiresAt) - Date.parse(billing.server_time)) / 86_400_000))
+    : NaN;
   const lastPayment = billing?.last_payment ?? null;
   const usageValue = (resource: "trucks" | "drivers" | "sites", legacyLimit?: number) => {
     const usage = effectiveBilling.usage?.[resource];
@@ -353,7 +365,7 @@ const BillingView: React.FC<BillingViewProps> = ({ returnMode }) => {
     return `${usage.current} / ${formatLimit(usage.limit)}`;
   };
 
-  if (isLoading) {
+  if (isLoading && !billing) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
         <div className="flex flex-col items-center gap-4 text-slate-500">
@@ -452,6 +464,41 @@ const BillingView: React.FC<BillingViewProps> = ({ returnMode }) => {
                 </div>
               </div>
             </div>
+          )}
+
+          {Number.isFinite(remaining) && !restricted && (
+            <p className="mt-4 text-sm">Осталось дней: {remaining}</p>
+          )}
+          {effectiveBilling.source === "trial" && effectiveBilling.expiresAt && (
+            <p className="mt-2 text-sm">Оплата откроется после окончания пробного периода: {formatDateTime(effectiveBilling.expiresAt)}. Карта не нужна, автосписаний нет.</p>
+          )}
+          {restricted && (
+            <div className="mt-4 rounded-xl bg-amber-50 p-4 text-sm">
+              <p>Срок доступа закончился. Чтобы снова создавать смены, {isAdmin ? "выберите и оплатите тариф" : "обратитесь к администратору компании"}. Открытую смену можно завершить. История и предусмотренные ролью выгрузки доступны.</p>
+              {isAdmin && <a className="mt-2 inline-flex min-h-11 items-center underline" href="#billing-offers">Посмотреть тарифы</a>}
+            </div>
+          )}
+          {!restricted && billing?.overages && Object.values(billing.overages).some(count => count > 0) && (
+            <div className="mt-4 rounded-xl bg-amber-50 p-4 text-sm">
+              <p>Новые смены недоступны. Уменьшите число активных ресурсов до лимитов тарифа.</p>
+              <p>Сверх лимита: машины — {billing.overages.trucks}, водители — {billing.overages.drivers}, объекты — {billing.overages.sites}.</p>
+            </div>
+          )}
+          {isAdmin && billing?.commercial_version === 2 && effectiveBilling.source === "paid" && !restricted && (
+            <BillingResources refresh={refreshBillingSummary} />
+          )}
+          {billing?.checkout_denial === "CHECKOUT_EMAIL_REQUIRED" && isAdmin && (
+            <p className="mt-4 text-sm">Для оплаты укажите email администратора.</p>
+          )}
+
+          {isAdmin && pendingPlan && (
+            <p className="mt-4 text-sm">
+              {resumePlan ? (
+                <button className="min-h-11 underline" disabled={checkoutPlanCode !== null} onClick={() => void handleCheckout(resumePlan)}>
+                  Продолжить начатую оплату
+                </button>
+              ) : "Ожидаем подтверждения предыдущего платежа. Проверьте статус."}
+            </p>
           )}
 
           {lastPayment && (
@@ -574,11 +621,13 @@ const BillingView: React.FC<BillingViewProps> = ({ returnMode }) => {
           </h2>
         </div>
 
-        <div className="mt-6 grid gap-4 xl:grid-cols-3">
+        <div id="billing-offers" className="mt-6 grid gap-4 xl:grid-cols-3">
           {publicCheckoutPlans.map((plan) => {
             const isCurrentPlan = effectivePlan?.code === plan.code;
             const checkoutAccess = billing?.checkout_plans?.[plan.code];
-            const checkoutUnavailable = checkoutAccess?.allowed !== true;
+            const offer = billing?.offers?.find(item => item.code === plan.code);
+            if ((billing?.commercial_version === 2 || billing?.offers) && !offer) return null;
+            const checkoutUnavailable = !canBuy(plan.code);
             const isBusy = checkoutPlanCode === plan.code || redirectingPlanCode === plan.code;
 
             return (
@@ -598,7 +647,7 @@ const BillingView: React.FC<BillingViewProps> = ({ returnMode }) => {
                       {plan.name}
                     </div>
                     <div className="mt-3 text-3xl font-semibold tracking-tight text-[#041627]">
-                      {plan.priceLabel}
+                      {offer ? `${offer.price_monthly.toLocaleString("ru-RU")} ₽ / месяц` : plan.priceLabel}
                     </div>
                     <div className="mt-2 text-sm font-semibold text-slate-600">{plan.meta}</div>
                   </div>
@@ -610,7 +659,7 @@ const BillingView: React.FC<BillingViewProps> = ({ returnMode }) => {
                 </div>
 
                 <ul className="mt-5 space-y-2 text-sm text-slate-600">
-                  {plan.details.map((detail) => (
+                  {(offer ? [`Машины: ${formatLimit(offer.limit_machines)}`, `Водители: ${formatLimit(offer.limit_drivers)}`, `Объекты: ${formatLimit(offer.limit_sites)}`, "Excel и ZIP"] : plan.details).map((detail) => (
                     <li key={detail} className="flex gap-2">
                       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                       {detail}
@@ -643,6 +692,8 @@ const BillingView: React.FC<BillingViewProps> = ({ returnMode }) => {
                     "Доступность уточняется"
                   ) : !checkoutAccess.allowed ? (
                     checkoutAccess.denial_code === "ONLINE_CHECKOUT_NOT_AVAILABLE" ? "Онлайн-оплата недоступна" : "После окончания периода"
+                  ) : checkoutUnavailable ? (
+                    "Оплата недоступна"
                   ) : checkoutAccess.action === "renew" ? (
                     "Продлить"
                   ) : (

@@ -282,13 +282,6 @@ const Shifts: React.FC<ShiftsProps> = ({
   const accessUnknown = excelAccess === undefined || zipAccess === undefined;
 
   useEffect(() => {
-    if (!isAdmin) return;
-    const refresh = () => { void refreshBilling(); };
-    window.addEventListener("focus", refresh);
-    return () => window.removeEventListener("focus", refresh);
-  }, [isAdmin, refreshBilling]);
-
-  useEffect(() => {
     if (exportNotice && (exportNotice === "excel" ? excelAccess : zipAccess) === true) {
       setExportNotice(null);
     }

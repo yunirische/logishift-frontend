@@ -63,6 +63,7 @@ vi.mock("../../services/api", () => ({
     getAuthToken: vi.fn(() => "test-token"),
   },
   getCurrentShift: mockGetCurrentShift,
+  getTenantBilling: vi.fn().mockResolvedValue(null),
   openShiftFilePreview: mockOpenShiftFilePreview,
 }));
 

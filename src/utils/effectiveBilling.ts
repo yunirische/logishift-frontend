@@ -7,6 +7,10 @@ import {
 
 export const entitlementSourceLabel = (source: BillingEntitlementSource | null) => {
   switch (source) {
+    case "trial":
+      return "Пробный доступ";
+    case "restricted":
+      return "Доступ ограничен";
     case "free":
       return "Бесплатный";
     case "paid":

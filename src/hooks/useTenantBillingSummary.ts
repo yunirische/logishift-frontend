@@ -72,6 +72,25 @@ export const useTenantBillingSummary = (
     void refreshBilling();
   }, [autoLoad, refreshBilling]);
 
+  useEffect(() => {
+    if (!autoLoad) return;
+    const onFocus = () => { void refreshBilling(); };
+    window.addEventListener("focus", onFocus);
+    const serverTime = Date.parse(billing?.server_time ?? "");
+    const nextBoundary = Math.min(...[
+      billing?.trial?.starts_at,
+      billing?.trial?.expires_at,
+      billing?.entitlement?.expires_at,
+    ].map(date => Date.parse(date ?? "") - serverTime).filter(delay => delay > 0));
+    const timer = Number.isFinite(nextBoundary)
+      ? window.setTimeout(onFocus, Math.min(nextBoundary, 2_147_483_647))
+      : undefined;
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      window.clearTimeout(timer);
+    };
+  }, [autoLoad, billing, refreshBilling]);
+
   return {
     billing,
     isLoading,

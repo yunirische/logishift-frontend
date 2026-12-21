@@ -218,7 +218,9 @@ export type BillingEntitlementSource =
   | "paid"
   | "pilot"
   | "individual"
-  | "internal_demo";
+  | "internal_demo"
+  | "trial"
+  | "restricted";
 
 export interface BillingEntitlementSummary {
   source: BillingEntitlementSource;
@@ -246,6 +248,15 @@ export interface BillingPaymentSummary {
 }
 
 export interface TenantBillingSummary {
+  commercial_version?: number;
+  server_time?: string;
+  trial?: { starts_at: string; expires_at: string; status: "scheduled" | "active" | "expired" } | null;
+  restricted?: boolean;
+  shift_access?: { create: boolean; finish_open: boolean };
+  offers?: BillingPlanInfo[];
+  overages?: Record<"trucks" | "drivers" | "sites", number>;
+  can_checkout?: boolean;
+  checkout_denial?: string | null;
   checkout_plans?: Record<string, {
     allowed: boolean;
     action: "renew" | "activate" | "blocked";
