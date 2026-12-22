@@ -30,6 +30,8 @@ beforeEach(() => {
     effective_plan: { code: "free", name: "Бесплатный", limit_machines: 2, limit_drivers: 2, limit_sites: 2 },
     entitlement: { source: "free", status: "active", starts_at: null, expires_at: null },
     usage: { drivers: { current: 3, limit: 2, over_limit: true }, trucks: { current: 1, limit: 2, over_limit: false }, sites: { current: 1, limit: 2, over_limit: false } },
+    can_checkout: true,
+    offers: ["start", "business", "company"].map((code, index) => ({ code, price_monthly: [1490, 2990, 4990][index] })),
     checkout_plans: { start: allowed(), business: allowed(), company: allowed() },
   };
   mockRefreshBilling.mockImplementation(async () => mockState.billing);
@@ -71,7 +73,7 @@ it("allows current Pilot plan to be purchased as paid", async () => {
   await renderBilling();
   const buy = card("Старт").getByRole("button", { name: "Перейти к оплате" });
   expect(buy).toBeEnabled(); fireEvent.click(buy);
-  await waitFor(() => expect(createBillingCheckout).toHaveBeenCalledWith("start"));
+  await waitFor(() => expect(createBillingCheckout).toHaveBeenCalledWith("start", { planCode: "start", amount: 1490, currency: "RUB" }));
 });
 
 it("expired stored paid with server effective Free permits another plan", async () => {
@@ -202,7 +204,7 @@ it("shows expired paid access and leaves the server approved restoration action 
   const buy = card("Старт").getByRole("button", { name: "Перейти к оплате" });
   expect(buy).toBeEnabled();
   fireEvent.click(buy);
-  await waitFor(() => expect(createBillingCheckout).toHaveBeenCalledWith("start"));
+  await waitFor(() => expect(createBillingCheckout).toHaveBeenCalledWith("start", { planCode: "start", amount: 1490, currency: "RUB" }));
 });
 
 it("refreshes the server after a payment return without treating the redirect as proof", async () => {
@@ -284,4 +286,20 @@ it("shows paid limits and keeps the remediation entry available", async () => {
   expect(screen.getByText("Осталось дней: 31")).toBeInTheDocument();
   expect(screen.getByText(/машины — 7, водители — 8, объекты — 4/)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Управлять активными ресурсами" })).toBeEnabled();
+});
+
+it("refreshes on price rejection and waits for a new click", async () => {
+  vi.mocked(createBillingCheckout).mockRejectedValueOnce(Object.assign(new Error(), { backendCode: "CHECKOUT_PRICE_CHANGED" }));
+  await renderBilling();
+  fireEvent.click(card("Старт").getByRole("button"));
+  expect(await screen.findByText(/Проверьте обновлённую цену/)).toBeInTheDocument();
+  expect(mockRefreshBilling).toHaveBeenCalled();
+  expect(createBillingCheckout).toHaveBeenCalledTimes(1);
+});
+
+it("disables purchase without a server offer", async () => {
+  delete mockState.billing.offers;
+  await renderBilling();
+  expect(card("Старт").getByText("Цена недоступна")).toBeInTheDocument();
+  expect(card("Старт").getByRole("button")).toBeDisabled();
 });

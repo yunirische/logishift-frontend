@@ -143,6 +143,7 @@ const getSafeBillingCheckoutErrorMessage = (error: unknown) => {
   if (code === "PAID_PLAN_CHANGE_NOT_ALLOWED" || code === "PAID_RENEWAL_NOT_AVAILABLE") {
     return "Оплата доступна после окончания текущего оплаченного периода. Досрочная оплата недоступна.";
   }
+  if (code === "CHECKOUT_PRICE_CHANGED") return "Цена изменилась или не подтверждена. Проверьте обновлённую цену и нажмите «Оплатить» снова.";
   if (code === "CHECKOUT_RESULT_PENDING") return "Результат оплаты уточняется. Повторная попытка восстановит существующий платёж.";
   if (code === "CHECKOUT_REVIEW_REQUIRED" || code === "CHECKOUT_ALREADY_PENDING") return "Предыдущая оплата ещё не завершена или требует проверки. Не оплачивайте повторно; обратитесь в поддержку.";
   if (code === "CHECKOUT_EMAIL_REQUIRED") return "Для оплаты нужен корректный email администратора. Обратитесь в поддержку.";
@@ -295,16 +296,21 @@ const BillingView: React.FC<BillingViewProps> = ({ returnMode }) => {
     }
   };
 
+  const offeredPrice = (code: string) => {
+    const price = billing?.offers?.find(offer => offer.code === code)?.price_monthly;
+    return typeof price === "number" && Number.isFinite(price) && price > 0 ? price : undefined;
+  };
   const canBuy = (code: string) =>
-    !isLoading && !billingError && billing?.checkout_plans?.[code]?.allowed === true &&
-    (billing.commercial_version === 2 || billing.offers !== undefined
-      ? billing.can_checkout === true && billing.offers?.some(offer => offer.code === code) === true
-      : billing.can_checkout !== false);
+    !isLoading && !billingError && billing?.can_checkout === true &&
+    billing.checkout_plans?.[code]?.allowed === true && offeredPrice(code) !== undefined;
 
   const pendingPlan = billing?.checkout_denial === "CHECKOUT_ALREADY_PENDING"
     ? billing.last_payment?.plan_code
     : undefined;
-  const resumePlan = pendingPlan && hasBillingCheckoutIntent(pendingPlan) ? pendingPlan : null;
+  const pendingPayment = billing?.last_payment;
+  const resumePlan = pendingPlan && pendingPayment?.currency === "RUB" &&
+    Number.isFinite(pendingPayment.amount) && pendingPayment.amount > 0 &&
+    hasBillingCheckoutIntent(pendingPlan) ? pendingPlan : null;
 
   const handleCheckout = async (planCode: string) => {
     if (checkoutInFlight.current) return;
@@ -313,14 +319,17 @@ const BillingView: React.FC<BillingViewProps> = ({ returnMode }) => {
       return;
     }
 
-    if (!canBuy(planCode) && resumePlan !== planCode) return;
+    const price = offeredPrice(planCode);
+    const resuming = resumePlan === planCode;
+    if (!resuming && (!canBuy(planCode) || price === undefined)) return;
 
     checkoutInFlight.current = true;
     setCheckoutPlanCode(planCode);
     setCheckoutError(null);
 
     try {
-      const result = await createBillingCheckout(planCode);
+      const result = await createBillingCheckout(planCode, resuming || price === undefined
+        ? undefined : { planCode, amount: price, currency: "RUB" });
       if (result.confirmation_url) {
         setRedirectingPlanCode(planCode);
         window.location.href = result.confirmation_url;
@@ -343,7 +352,7 @@ const BillingView: React.FC<BillingViewProps> = ({ returnMode }) => {
       setCheckoutError(CHECKOUT_UNAVAILABLE_MESSAGE);
     } catch (error) {
       setCheckoutError(getSafeBillingCheckoutErrorMessage(error));
-      if (["PAID_PLAN_CHANGE_NOT_ALLOWED", "PAID_RENEWAL_NOT_AVAILABLE"].includes((error as { backendCode?: string } | null)?.backendCode || "")) {
+      if (["CHECKOUT_PRICE_CHANGED", "PAID_PLAN_CHANGE_NOT_ALLOWED", "PAID_RENEWAL_NOT_AVAILABLE"].includes((error as { backendCode?: string } | null)?.backendCode || "")) {
         await refreshBillingSummary();
       }
     } finally {
@@ -495,7 +504,7 @@ const BillingView: React.FC<BillingViewProps> = ({ returnMode }) => {
             <p className="mt-4 text-sm">
               {resumePlan ? (
                 <button className="min-h-11 underline" disabled={checkoutPlanCode !== null} onClick={() => void handleCheckout(resumePlan)}>
-                  Продолжить начатую оплату
+                  Продолжить начатую оплату за {formatMoney(pendingPayment?.amount, pendingPayment?.currency)}
                 </button>
               ) : "Ожидаем подтверждения предыдущего платежа. Проверьте статус."}
             </p>
@@ -647,7 +656,7 @@ const BillingView: React.FC<BillingViewProps> = ({ returnMode }) => {
                       {plan.name}
                     </div>
                     <div className="mt-3 text-3xl font-semibold tracking-tight text-[#041627]">
-                      {offer ? `${offer.price_monthly.toLocaleString("ru-RU")} ₽ / месяц` : plan.priceLabel}
+                      {offeredPrice(plan.code) === undefined ? "Цена недоступна" : `${offeredPrice(plan.code)!.toLocaleString("ru-RU")} ₽ / месяц`}
                     </div>
                     <div className="mt-2 text-sm font-semibold text-slate-600">{plan.meta}</div>
                   </div>
@@ -700,7 +709,7 @@ const BillingView: React.FC<BillingViewProps> = ({ returnMode }) => {
                     "Перейти к оплате"
                   )}
                 </button>
-                {["PAID_PLAN_CHANGE_NOT_ALLOWED", "PAID_RENEWAL_NOT_AVAILABLE"].includes(checkoutAccess?.denial_code || "") && (
+                {["CHECKOUT_PRICE_CHANGED", "PAID_PLAN_CHANGE_NOT_ALLOWED", "PAID_RENEWAL_NOT_AVAILABLE"].includes(checkoutAccess?.denial_code || "") && (
                   <p className="mt-3 text-sm leading-6 text-slate-600">
                     Оплата доступна после окончания оплаченного периода
                     {checkoutAccess?.available_after ? ` (${formatDate(checkoutAccess.available_after)})` : ""}.

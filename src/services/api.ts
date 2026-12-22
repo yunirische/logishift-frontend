@@ -44,6 +44,7 @@ export enum BackendErrorCode {
   MISSING_TOKEN = 'MISSING_TOKEN',
   AUTH_ERROR = 'AUTH_ERROR',
   SUBSCRIPTION_EXPIRED = 'SUBSCRIPTION_EXPIRED',
+  CHECKOUT_PRICE_CHANGED = 'CHECKOUT_PRICE_CHANGED',
   PAID_PLAN_CHANGE_NOT_ALLOWED = 'PAID_PLAN_CHANGE_NOT_ALLOWED',
   PAYMENT_VERIFICATION_PENDING = 'PAYMENT_VERIFICATION_PENDING',
   PAID_RENEWAL_NOT_AVAILABLE = 'PAID_RENEWAL_NOT_AVAILABLE',
@@ -853,7 +854,8 @@ export const hasBillingCheckoutIntent = (code: string): boolean => {
 };
 
 export const createBillingCheckout = (
-  planCode: string
+  planCode: string,
+  confirmation?: { planCode: string; amount: number; currency: "RUB" }
 ): Promise<BillingCheckoutResponse> => {
   const user = getUserInfo();
   if (!user?.id || !user.tenant_id) return Promise.reject(new Error("Для оплаты требуется повторный вход."));
@@ -867,7 +869,7 @@ export const createBillingCheckout = (
   } catch { return Promise.reject(new Error("Не удалось сохранить попытку оплаты. Проверьте доступность хранилища браузера.")); }
   const request = (async () => {
     try {
-      const data = await post(API_ENDPOINTS.BILLING_CHECKOUT, { planCode, checkoutIntentId });
+      const data = await post(API_ENDPOINTS.BILLING_CHECKOUT, { planCode, checkoutIntentId, confirmation });
       const result = {
         payment_id: Number(data.payment_id ?? data.paymentId ?? 0),
         status: String(data.status || "pending"),
