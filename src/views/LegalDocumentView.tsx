@@ -2,8 +2,11 @@ import React, { useEffect } from "react";
 import BrandLogo from "../components/BrandLogo";
 import LegalLinks from "../components/LegalLinks";
 import PageMetadata from "../components/PageMetadata";
+import { getProductionAppUrl, isMarketingHostname } from "../config/demo";
 import {
-  LEGAL_DOCUMENTS,
+  getLegalDocument,
+  getLegalRevisionHref,
+  LEGAL_DOCUMENT_VERSION,
   LEGAL_REVISION_LABEL,
   LegalDocumentKey,
   SUPPORT_EMAIL,
@@ -47,6 +50,7 @@ const LEGAL_META: Record<
 
 type LegalDocumentViewProps = {
   documentKey: LegalDocumentKey;
+  version?: string;
 };
 
 const renderInlineLinks = (text: string) => {
@@ -93,18 +97,31 @@ const renderInlineLinks = (text: string) => {
   });
 };
 
-const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({ documentKey }) => {
-  const legalDocument = LEGAL_DOCUMENTS[documentKey];
+const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({ documentKey, version }) => {
+  const legalDocument = getLegalDocument(documentKey, version);
   const legalMeta = LEGAL_META[documentKey];
 
   useEffect(() => {
     const previousTitle = window.document.title;
-    window.document.title = LEGAL_DOCUMENTS[documentKey].pageTitle;
+    window.document.title = legalDocument?.pageTitle ?? "Редакция документа недоступна";
 
     return () => {
       window.document.title = previousTitle;
     };
-  }, [documentKey]);
+  }, [legalDocument?.pageTitle]);
+
+  if (!legalDocument) {
+    return <main role="alert">Эта редакция документа недоступна. Обновите страницу формы.</main>;
+  }
+
+  const revisionHref = (key: "offer" | "payment-and-refund", revision: string) => {
+    const path = getLegalRevisionHref(key, revision);
+    return isMarketingHostname(window.location.hostname) ? getProductionAppUrl(path) : path;
+  };
+  const pairedKey = documentKey === "offer" ? "payment-and-refund" : "offer";
+  const pairedVersion = version?.startsWith(`${documentKey}-cv2-1@`)
+    ? version.replace(documentKey, pairedKey)
+    : version;
 
   return (
     <div className="min-h-screen bg-[#f7f9fc] text-slate-900">
@@ -210,6 +227,16 @@ const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({ documentKey }) =>
 
       <footer className="border-t border-slate-200 bg-white">
         <div className="mx-auto max-w-5xl px-5 py-8 sm:px-6 lg:px-10">
+          {(documentKey === "offer" || documentKey === "payment-and-refund") && (
+            <div className="mb-4 flex flex-wrap gap-4 text-sm">
+              <a href={pairedVersion ? revisionHref(pairedKey, pairedVersion) : `/${pairedKey}`}>
+                {pairedKey === "offer" ? "Оферта этой редакции" : "Оплата и возврат этой редакции"}
+              </a>
+              <a href={revisionHref(documentKey, LEGAL_DOCUMENT_VERSION)}>
+                Архив от 25.06.2026
+              </a>
+            </div>
+          )}
           <LegalLinks />
         </div>
       </footer>

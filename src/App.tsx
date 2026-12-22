@@ -303,9 +303,10 @@ const AppContent: React.FC = () => {
   const isRegisterPage = pathname === "/register";
   const isForgotPasswordPage = pathname === "/forgot-password";
   const isResetPasswordPage = pathname === "/reset-password";
-  const isOfferPage = pathname === "/offer";
+  const revisionPath = pathname.match(/^\/(offer|payment-and-refund)\/([^/]+)$/);
+  const isOfferPage = pathname === "/offer" || revisionPath?.[1] === "offer";
   const isPrivacyPage = pathname === "/privacy";
-  const isPaymentAndRefundPage = pathname === "/payment-and-refund";
+  const isPaymentAndRefundPage = pathname === "/payment-and-refund" || revisionPath?.[1] === "payment-and-refund";
   const isContactsPage = pathname === "/contacts";
   const isPersonalDataConsentPage = pathname === "/personal-data-consent";
   const isOwnerPage = pathname === "/owner";
@@ -316,7 +317,7 @@ const AppContent: React.FC = () => {
   const shouldShowLandingOnRoot = isLandingPage && isMarketingHost;
   const shouldForceLoginOnRoot = isLandingPage && !isMarketingHost;
 
-  if (isMarketingHost && !isMarketingPublicPath(pathname)) {
+  if (isMarketingHost && !isMarketingPublicPath(pathname) && !revisionPath) {
     return (
       <ExternalRedirect
         to={getMarketingHostAppRedirectUrl(pathname, window.location.search)}
@@ -325,7 +326,7 @@ const AppContent: React.FC = () => {
   }
 
   if (isOfferPage) {
-    return <LegalDocumentView documentKey="offer" />;
+    return <LegalDocumentView documentKey="offer" version={revisionPath?.[2]} />;
   }
 
   if (isPrivacyPage) {
@@ -333,7 +334,7 @@ const AppContent: React.FC = () => {
   }
 
   if (isPaymentAndRefundPage) {
-    return <LegalDocumentView documentKey="payment-and-refund" />;
+    return <LegalDocumentView documentKey="payment-and-refund" version={revisionPath?.[2]} />;
   }
 
   if (isContactsPage) {

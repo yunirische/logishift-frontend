@@ -5,7 +5,7 @@ import api from '../services/api';
 import { API_ENDPOINTS } from '../constants';
 import BrandLogo from '../components/BrandLogo';
 import LegalLinks from '../components/LegalLinks';
-import { REQUIRED_CONSENT_VERSIONS } from '../config/legal';
+import { getLegalRevisionHref, REQUIRED_CONSENT_VERSIONS } from '../config/legal';
 import { getRegisterContextFromSearch, RegisterMode } from '../utils/registerInvite';
 import { readAttribution } from '../lib/attribution';
 import { prepareAttributionSession } from '../lib/demoRegistrationHandoff';
@@ -535,7 +535,7 @@ const RegisterView: React.FC<{ login?: (token: string, user: AccountUser) => Pro
               />
               <span>
                 Принимаю{' '}
-                <a href="/offer" target="_blank" rel="noreferrer" className="font-semibold text-[#0a192f] underline">
+                <a href={getLegalRevisionHref("offer", consentPayload.versions.offer)} target="_blank" rel="noreferrer" className="font-semibold text-[#0a192f] underline">
                   оферту и пользовательское соглашение
                 </a>
               </span>

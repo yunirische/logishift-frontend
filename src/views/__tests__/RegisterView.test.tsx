@@ -336,7 +336,7 @@ describe("RegisterView", () => {
 
     expect(
       screen.getByRole("link", { name: /оферту и пользовательское соглашение/i })
-    ).toHaveAttribute("href", "/offer");
+    ).toHaveAttribute("href", `/offer/${REQUIRED_CONSENT_VERSIONS.offer}`);
     expect(
       screen.getByRole("link", { name: /политикой обработки персональных данных/i })
     ).toHaveAttribute("href", "/privacy");
@@ -454,6 +454,7 @@ describe("RegisterView", () => {
     vi.mocked(acceptInvite).mockResolvedValueOnce(undefined);
 
     render(<RegisterView />);
+    expect(screen.getByRole("link", { name: /оферт/i })).toHaveAttribute("href", `/offer/${REQUIRED_CONSENT_VERSIONS.offer}`);
     await user.type(screen.getByLabelText(/полное имя/i), "Driver User");
     await user.type(screen.getByLabelText(/email/i), " Driver@Example.COM ");
     await user.type(screen.getByLabelText(/^пароль/i), "StrongPass1!");

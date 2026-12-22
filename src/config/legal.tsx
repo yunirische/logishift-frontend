@@ -1,4 +1,5 @@
-import React from "react";
+import { commercialV2LegalText } from "./commercialV2LegalText";
+import { commercialV2EffectiveDate, commercialV2LegalEnabled } from "./commercialV2LegalRelease";
 
 export const LEGAL_REVISION_LABEL = "Редакция от 25.06.2026";
 export const SUPPORT_EMAIL = "support@kontrolsmen.ru";
@@ -6,7 +7,7 @@ export const SUPPORT_EMAIL_HREF = `mailto:${SUPPORT_EMAIL}`;
 export const SUPPORT_PHONE = "+7 347 216-32-37";
 export const LEGAL_DOCUMENT_VERSION = "2026-06-25";
 export const REQUIRED_CONSENT_VERSIONS = {
-  offer: LEGAL_DOCUMENT_VERSION,
+  offer: commercialV2LegalEnabled ? getCommercialV2Version("offer")! : LEGAL_DOCUMENT_VERSION,
   privacy_policy: LEGAL_DOCUMENT_VERSION,
   personal_data: LEGAL_DOCUMENT_VERSION,
 } as const;
@@ -45,7 +46,7 @@ export const PUBLIC_LEGAL_LINKS: Array<{
   { href: "/contacts", label: "Контакты" },
 ];
 
-export const LEGAL_DOCUMENTS: Record<LegalDocumentKey, LegalDocument> = {
+const LEGACY_LEGAL_DOCUMENTS: Record<LegalDocumentKey, LegalDocument> = {
   offer: {
     key: "offer",
     route: "/offer",
@@ -493,3 +494,67 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentKey, LegalDocument> = {
     ],
   },
 };
+
+type VersionedDocumentKey = "offer" | "payment-and-refund";
+
+function getCommercialV2Version(key: VersionedDocumentKey) {
+  return commercialV2EffectiveDate && `${key}-cv2-1@${commercialV2EffectiveDate}`;
+}
+
+function isVersioned(key: LegalDocumentKey): key is VersionedDocumentKey {
+  return key === "offer" || key === "payment-and-refund";
+}
+
+export function getLegalRevisionHref(key: VersionedDocumentKey, version: string) {
+  return `/${key}/${version}`;
+}
+
+export function getLegalDocument(key: LegalDocumentKey, version?: string): LegalDocument | undefined {
+  const legacy = LEGACY_LEGAL_DOCUMENTS[key];
+  if (!isVersioned(key)) return legacy;
+  const commercialVersion = getCommercialV2Version(key);
+  const requested = version ?? (commercialV2LegalEnabled ? commercialVersion : LEGAL_DOCUMENT_VERSION);
+  if (requested === LEGAL_DOCUMENT_VERSION) return legacy;
+  if (!commercialVersion || requested !== commercialVersion) return undefined;
+
+  const sections = legacy.sections.map((section) => {
+    const paragraphs = section.paragraphs;
+    if (!paragraphs) return section;
+    if (section.title === "4. Тарифы и платный доступ") {
+      return {
+        ...section,
+        paragraphs: [
+          ...paragraphs.slice(0, -1),
+          paragraphs[paragraphs.length - 1].replace(
+            "После окончания",
+            "Для компаний с прежними условиями после окончания",
+          ),
+          ...commercialV2LegalText.offer.tariffSection,
+        ],
+      };
+    }
+    if (section.title === "1. Тарифы и стоимость") {
+      return { ...section, paragraphs: [...paragraphs, ...commercialV2LegalText.paymentAndRefund.tariffSection] };
+    }
+    if (section.title === "4. Срок действия платного доступа") {
+      return {
+        ...section,
+        paragraphs: [
+          ...paragraphs.slice(0, -1),
+          paragraphs[paragraphs.length - 1].replace(
+            "После окончания",
+            "Для компаний с прежними условиями после окончания",
+          ),
+          commercialV2LegalText.paymentAndRefund.paidPeriodParagraph,
+        ],
+      };
+    }
+    return section;
+  });
+
+  return {
+    ...legacy,
+    sections,
+    revisionLabel: `Редакция Commercial V2. Вступает в силу ${commercialV2EffectiveDate!.split("-").reverse().join(".")}`,
+  };
+}
