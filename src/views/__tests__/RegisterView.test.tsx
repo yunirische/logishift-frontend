@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import api, { acceptInvite } from "../../services/api";
 import RegisterView, { getRegistrationPasswordChecks } from "../RegisterView";
+import { publicTrialEnabled, trialDuration, trialHeadline, trialLimits } from "../../config/publicOffer";
 import { PUBLIC_TARIFFS } from "../../config/tariffs";
 import { REQUIRED_CONSENT_VERSIONS } from "../../config/legal";
 import { replaceLocation } from "../../services/navigation";
@@ -117,9 +118,17 @@ describe("RegisterView", () => {
     expect(screen.getByText("LegalLinks")).toBeInTheDocument();
   });
 
-  it("continues the landing Free offer using the existing tariff configuration", () => {
-    window.history.replaceState({}, "", "/register");
-    render(<RegisterView />);
+  const expectCompanyOffer = () => {
+    if (publicTrialEnabled) {
+      expect(screen.getByRole("heading", { name: "Создайте кабинет компании" })).toBeInTheDocument();
+      expect(screen.getByText(trialHeadline)).toBeInTheDocument();
+      expect(screen.getByText(trialLimits)).toBeInTheDocument();
+      expect(screen.getByText(trialDuration)).toBeInTheDocument();
+      expect(screen.queryByTestId("free-registration-context")).not.toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: "Создайте кабинет бесплатно" })).not.toBeInTheDocument();
+      return;
+    }
+    expect(screen.queryByText(trialHeadline)).not.toBeInTheDocument();
     const free = PUBLIC_TARIFFS.find((plan) => plan.code === "free")!;
     const context = screen.getByTestId("free-registration-context");
     expect(screen.getByRole("heading", { name: "Создайте кабинет бесплатно" })).toBeInTheDocument();
@@ -127,19 +136,26 @@ describe("RegisterView", () => {
     expect(context).toHaveTextContent(free.meta);
     free.details.slice(0, 3).forEach((detail) => expect(context).toHaveTextContent(detail));
     expect(context).not.toHaveTextContent(/Excel|ZIP/);
+  };
+
+  it("continues the landing offer for the configured release", () => {
+    window.history.replaceState({}, "", "/register");
+    render(<RegisterView />);
+    expectCompanyOffer();
     expect(screen.getByLabelText(/название парка/i)).toHaveAttribute("autocomplete", "organization");
     expect(screen.getByLabelText(/email администратора/i)).toHaveAttribute("placeholder", "name@example.com");
   });
 
-  it("does not claim Free company creation in driver mode", async () => {
+  it("hides the company offer in driver mode and restores it in company mode", async () => {
     window.history.replaceState({}, "", "/register");
     const user = userEvent.setup({ delay: null });
     render(<RegisterView />);
     await user.click(screen.getByRole("button", { name: "Водитель" }));
     expect(screen.queryByTestId("free-registration-context")).not.toBeInTheDocument();
+    expect(screen.queryByText(trialHeadline)).not.toBeInTheDocument();
     expect(screen.getByLabelText(/код приглашения/i)).toBeRequired();
     await user.click(screen.getByRole("button", { name: "Компания" }));
-    expect(screen.getByTestId("free-registration-context")).toBeInTheDocument();
+    expectCompanyOffer();
   });
 
   it("keeps exactly three required consents unchecked and gates submit until all are accepted", async () => {
@@ -275,7 +291,7 @@ describe("RegisterView", () => {
     expect(screen.getByTestId("demo-registration-context")).toHaveTextContent(
       "Продолжите со своими данными"
     );
-    expect(screen.getByTestId("free-registration-context")).toBeInTheDocument();
+    expectCompanyOffer();
     expect(screen.getByLabelText(/название парка/i)).toBeInTheDocument();
   });
 
