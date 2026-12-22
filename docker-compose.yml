@@ -6,6 +6,7 @@ services:
       context: .
       args:
         VITE_YANDEX_METRIKA_ID: ${VITE_YANDEX_METRIKA_ID}
+        VITE_COMMERCIAL_V2_TRIAL_ENABLED: ${COMMERCIAL_V2_TRIAL_ENABLED:-false}
     container_name: logishift_frontend
     restart: always
     ports:

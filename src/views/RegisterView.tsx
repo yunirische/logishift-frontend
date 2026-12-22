@@ -10,6 +10,7 @@ import { getRegisterContextFromSearch, RegisterMode } from '../utils/registerInv
 import { readAttribution } from '../lib/attribution';
 import { prepareAttributionSession } from '../lib/demoRegistrationHandoff';
 import { recordCurrentPublicFunnelEvent } from '../lib/demoFunnelEvents';
+import { expiredAccess, publicTrialEnabled, trialDuration, trialHeadline, trialLimits } from "../config/publicOffer";
 import { PUBLIC_TARIFFS } from '../config/tariffs';
 import { isDemoHostname, isDemoTenantId } from '../config/demo';
 import { replaceLocation } from '../services/navigation';
@@ -261,9 +262,16 @@ const RegisterView: React.FC<{ login?: (token: string, user: AccountUser) => Pro
         <div className="text-center mb-4">
           <BrandLogo className="flex justify-center" imageClassName="h-auto w-32 sm:w-40" />
           <h1 className="mt-3 text-xl font-bold leading-tight text-[#1B254B]">
-            {mode === 'admin' ? 'Создайте кабинет бесплатно' : 'Вступите в компанию'}
+            {mode === 'admin' ? (publicTrialEnabled ? 'Создайте кабинет компании' : 'Создайте кабинет бесплатно') : 'Вступите в компанию'}
           </h1>
-          {mode === 'admin' ? (
+          {mode === 'admin' && publicTrialEnabled ? (
+            <div className="mt-3 space-y-1 text-sm leading-5 text-slate-600">
+              <p className="font-semibold text-[#1B254B]">{trialHeadline}</p>
+              <p>{trialLimits}</p>
+              <p>{trialDuration}</p>
+              <details><summary className="cursor-pointer">Доступ после окончания периода</summary><p>{expiredAccess}</p></details>
+            </div>
+          ) : mode === 'admin' ? (
             <div className="mt-3 text-sm leading-5 text-slate-600" data-testid="free-registration-context">
               <p><strong className="text-[#1B254B]">{freeTariff.priceLabel}</strong> · {freeTariff.meta}</p>
               <p className="mt-1">{freeTariff.details.slice(0, 3).join(' · ')}</p>

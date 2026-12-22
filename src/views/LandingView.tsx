@@ -9,7 +9,7 @@ import {
   Truck,
 } from "lucide-react";
 import { getDemoEntryUrl, getProductionAppUrl } from "../config/demo";
-import { PUBLIC_TARIFFS } from "../config/tariffs";
+import { expiredAccess, publicOfferTariffs, publicTrialEnabled, trialDuration, trialExports, trialHeadline, trialLimits } from "../config/publicOffer";
 import BrandLogo from "../components/BrandLogo";
 import LegalLinks from "../components/LegalLinks";
 import LandingShiftFlow from "../components/LandingShiftFlow";
@@ -72,8 +72,14 @@ const faqItems = [
   {
     question: "Можно ли сначала посмотреть сервис?",
     answer:
+      publicTrialEnabled ? "Да. Демо доступно без регистрации. " + trialHeadline :
       "Да. Откройте демо, чтобы посмотреть основные сценарии работы, или зарегистрируйте компанию бесплатно.",
   },
+  ...(publicTrialEnabled ? [
+    { question: "Как работает пробный период?", answer: `${trialDuration} ${trialLimits}` },
+    { question: "Когда можно выгружать отчёты и фото?", answer: trialExports },
+    { question: "Что доступно после окончания периода?", answer: expiredAccess },
+  ] : []),
 ];
 
 const landingMeta = [
@@ -240,7 +246,7 @@ const LandingView: React.FC<{ prerendered?: boolean }> = ({ prerendered = false 
                 </MarketingLink>
               </div>
               <div className="mt-2 space-y-1 text-sm leading-5 text-slate-600">
-                <p>Бесплатно: 2 единицы техники, 2 водителя, 2 объекта. Без ограничения по времени.</p>
+                <p>{publicTrialEnabled ? trialHeadline : "Бесплатно: 2 единицы техники, 2 водителя, 2 объекта. Без ограничения по времени."}</p>
                 <p>Работает в браузере. Установка не нужна.</p>
               </div>
               <a
@@ -331,14 +337,14 @@ const LandingView: React.FC<{ prerendered?: boolean }> = ({ prerendered = false 
               Тарифы и лимиты
             </div>
             <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#041627] sm:mt-3 sm:text-4xl">
-              Начните с бесплатного тарифа
+              {publicTrialEnabled ? "30 дней на пробу" : "Начните с бесплатного тарифа"}
             </h2>
             <p className="mt-3 text-sm leading-6 text-slate-600 sm:mt-4 sm:text-base sm:leading-7">
-              Бесплатный тариф включает до 2 машин, 2 водителей и 2 объектов. Для растущего парка доступны тарифы с большими лимитами.
+              {publicTrialEnabled ? trialLimits : "Бесплатный тариф включает до 2 машин, 2 водителей и 2 объектов. Для растущего парка доступны тарифы с большими лимитами."}
             </p>
           </div>
           <div className="mt-4 grid gap-3 sm:mt-8 sm:gap-4 md:grid-cols-2 xl:grid-cols-5">
-            {PUBLIC_TARIFFS.map((tariff) => (
+            {publicOfferTariffs.map((tariff) => (
               <div
                 key={tariff.code}
                 className={`rounded-2xl border p-4 shadow-sm sm:p-5 ${
@@ -354,7 +360,7 @@ const LandingView: React.FC<{ prerendered?: boolean }> = ({ prerendered = false 
                   <div className="mt-2 text-2xl font-bold tracking-tight text-[#041627] sm:mt-3">
                     {tariff.priceLabel}
                   </div>
-                  <div className={`mt-1 text-sm font-semibold text-slate-600 ${tariff.code === "free" || tariff.code === "individual" ? "" : "hidden sm:block"}`}>{tariff.meta}</div>
+                  <div className={`mt-1 text-sm font-semibold text-slate-600 ${tariff.featured || tariff.code === "individual" ? "" : "hidden sm:block"}`}>{tariff.meta}</div>
                 </div>
                 <ul className="mt-3 space-y-1.5 sm:mt-5 sm:space-y-2">
                   {tariff.details.map((detail) => (
@@ -368,7 +374,7 @@ const LandingView: React.FC<{ prerendered?: boolean }> = ({ prerendered = false 
                     </li>
                   ))}
                 </ul>
-                {tariff.code === "free" && (
+                {tariff.featured && (
                   <MarketingLink
                     href={registerUrl}
                     action="registration"
@@ -382,7 +388,7 @@ const LandingView: React.FC<{ prerendered?: boolean }> = ({ prerendered = false 
           </div>
           <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-600 shadow-sm sm:p-5">
             Для крупного парка, отдельного внедрения или особых требований подготовим индивидуальные условия.
-            {" "}Платный тариф можно подключить онлайн в кабинете. Если нужна помощь,{" "}
+            {" "}{publicTrialEnabled ? "После пробного периода платный тариф можно подключить онлайн в кабинете." : "Платный тариф можно подключить онлайн в кабинете."} Если нужна помощь,{" "}
             <a href={SUPPORT_EMAIL_HREF} className="font-semibold text-[#006497] underline underline-offset-4">напишите нам</a>.
           </div>
         </section>
@@ -419,7 +425,7 @@ const LandingView: React.FC<{ prerendered?: boolean }> = ({ prerendered = false 
                 Попробуйте LogiShift в работе
               </h2>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600 sm:mt-4 sm:text-base sm:leading-7">
-                Откройте демо или зарегистрируйте компанию бесплатно, чтобы начать вести реальные смены.
+                {publicTrialEnabled ? trialHeadline : "Откройте демо или зарегистрируйте компанию бесплатно, чтобы начать вести реальные смены."}
               </p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">

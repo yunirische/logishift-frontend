@@ -1,3 +1,4 @@
+import { publicTrialEnabled, trialHeadline } from "../config/publicOffer";
 import React, { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getDemoRegistrationUrl } from "../lib/demoRegistrationHandoff";
@@ -140,7 +141,7 @@ const DemoProductTour: React.FC<DemoProductTourProps> = ({
               Обзор закончен
             </p>
             <p className="mt-0.5 text-xs leading-5 text-slate-600">
-              Начните со своей техники. Бесплатно: 2 машины, 2 водителя и 2 объекта.
+              {publicTrialEnabled ? trialHeadline : "Начните со своей техники. Бесплатно: 2 машины, 2 водителя и 2 объекта."}
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">

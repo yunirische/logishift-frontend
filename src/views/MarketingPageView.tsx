@@ -1,3 +1,4 @@
+import { publicTrialEnabled, trialHeadline } from "../config/publicOffer";
 import { getDemoEntryUrl, getProductionAppUrl } from "../config/demo";
 import { getMarketingPath, getMarketingUrl, marketingPages, type MarketingPage } from "../config/marketingPages";
 import { demoExamples } from "../lib/demoExamples";
@@ -81,7 +82,8 @@ export default function MarketingPageView({ page, prerendered = false }: { page:
           <p className="mt-3 max-w-2xl text-base leading-6 text-slate-700 sm:text-lg sm:leading-relaxed">{page.intro}</p>
           {page.slug === "esm-7" ? <EsmDownloads /> : (
             <div className="mt-4 flex flex-wrap gap-2 sm:mt-5 sm:gap-3">
-              <MarketingLink href={getProductionAppUrl("/register")} action="registration" className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#006497] px-5 font-semibold text-white hover:bg-[#004f79]">Начать бесплатно</MarketingLink>
+              {publicTrialEnabled && <p className="w-full text-sm text-slate-600">{trialHeadline}</p>}
+              <MarketingLink href={getProductionAppUrl("/register")} action="registration" className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#006497] px-5 font-semibold text-white hover:bg-[#004f79]">{publicTrialEnabled ? "Попробовать 30 дней" : "Начать бесплатно"}</MarketingLink>
               <MarketingLink href={getDemoEntryUrl()} action="demo" className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-[#041627] bg-white px-5 font-semibold text-[#041627] hover:bg-slate-100">Посмотреть демо</MarketingLink>
             </div>
           )}

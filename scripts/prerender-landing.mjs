@@ -11,6 +11,7 @@ const manifest = JSON.parse(await readFile(resolve(output, ".vite/manifest.json"
 const virtualAsset = "\0landing-asset:";
 const renderer = await createServer({
   configFile: false,
+  mode: "production",
   root,
   appType: "custom",
   server: { middlewareMode: true, hmr: false, watch: null },

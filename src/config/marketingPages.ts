@@ -1,3 +1,4 @@
+import { publicTrialEnabled, trialExports, expiredAccess } from "./publicOffer";
 import { MARKETING_HOSTNAME } from "./demo";
 
 export const marketingPages = [
@@ -22,7 +23,7 @@ export const marketingPages = [
     steps: [
       { title: "Найдите нужные смены", text: "Задайте период и отфильтруйте журнал по технике, водителю или объекту. Для отчёта по одной площадке достаточно выбрать объект." },
       { title: "Проверьте подтверждения", text: "Откройте фотографии работы и, если на объекте они требуются, снимки одометра и накладной." },
-      { title: "Выгрузите результат", text: "Скачайте реестр смен в Excel или архив фотографий в ZIP. Выгрузка собственных рабочих данных доступна с тарифа «Старт»." },
+      { title: "Выгрузите результат", text: publicTrialEnabled ? `${trialExports} ${expiredAccess}` : "Скачайте реестр смен в Excel или архив фотографий в ZIP. Выгрузка собственных рабочих данных доступна с тарифа «Старт»." },
     ],
     resource: "xlsx",
   },

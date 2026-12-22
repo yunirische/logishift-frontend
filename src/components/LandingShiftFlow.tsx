@@ -1,3 +1,4 @@
+import { publicTrialEnabled } from "../config/publicOffer";
 import { ArrowDown, Camera, CheckCircle2, CheckSquare, FileSpreadsheet, ListFilter, PlayCircle, SlidersHorizontal, Truck } from "lucide-react";
 
 const driverSteps = [
@@ -129,7 +130,7 @@ export default function LandingShiftFlow() {
           <FileSpreadsheet className="mt-0.5 h-5 w-5 shrink-0 text-[#65e3b3] sm:h-6 sm:w-6" aria-hidden="true" />
           <div>
             <p className="text-xs font-semibold leading-tight sm:text-sm">Excel и архив фотографий</p>
-            <p className="mt-0.5 text-[11px] leading-tight text-[#b8cde0] sm:text-xs">С платного тарифа «Старт»</p>
+            <p className="mt-0.5 text-[11px] leading-tight text-[#b8cde0] sm:text-xs">{publicTrialEnabled ? "В пробный период и на платных тарифах" : "С платного тарифа «Старт»"}</p>
           </div>
         </div>
       </div>

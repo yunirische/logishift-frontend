@@ -1,3 +1,4 @@
+import { publicTrialEnabled, trialHeadline } from "../config/publicOffer";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { useDemoSession } from "../context/DemoSessionContext";
@@ -193,7 +194,7 @@ const DemoScenarioGuide: React.FC<DemoScenarioGuideProps> = ({
         title: "Сценарий завершён",
         text: "Перейдите к работе со своими данными.",
         detail:
-          "На бесплатном тарифе доступны 2 машины, 2 объекта и 2 водителя.",
+          publicTrialEnabled ? trialHeadline : "На бесплатном тарифе доступны 2 машины, 2 объекта и 2 водителя.",
         actionLabel: "Создать свою компанию",
         actionHref: getDemoRegistrationUrl(),
         secondaryActionLabel: "Посмотреть завершённую смену",

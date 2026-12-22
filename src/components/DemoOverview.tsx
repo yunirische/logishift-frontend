@@ -1,3 +1,4 @@
+import { publicTrialEnabled, trialHeadline, trialExports } from "../config/publicOffer";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown, Archive, Camera, CheckCircle2, ClipboardList, Clock3,
@@ -366,12 +367,12 @@ export default function DemoOverview({ onExploreCabinet, registrationHref, onReg
               <FileSpreadsheet size={15} className="text-emerald-700" aria-hidden="true"/>Скачать пример Excel
             </a>
             <span className="flex items-center gap-1"><Archive size={15} className="text-[#00658d]" aria-hidden="true"/>Архив фото</span>
-            <p className="basis-full font-normal text-slate-600">Готовый пример отчёта с вымышленными данными. Экспорт своих смен доступен с тарифа «Старт».</p>
+            <p className="basis-full font-normal text-slate-600">Готовый пример отчёта с вымышленными данными. {publicTrialEnabled ? trialExports : "Экспорт своих смен доступен с тарифа «Старт»."}</p>
           </div>
         </section>
       </div>
       {done && <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3">
-        <p className="text-xs font-semibold text-slate-700 sm:text-sm">Попробуйте на своей технике</p>
+        <p className="text-xs font-semibold text-slate-700 sm:text-sm">{publicTrialEnabled ? trialHeadline : "Попробуйте на своей технике"}</p>
         <a href={registrationHref} onClick={onRegistrationClick} className="inline-flex min-h-11 items-center rounded-lg bg-[#00658d] px-3 py-2 text-sm font-semibold text-white hover:bg-[#005578]">Начать бесплатно</a>
       </div>}
       <p className="mt-2 text-center text-xs leading-snug text-slate-600">В демо используются образцы фото и условное время. Реальные смены не создаются.</p>
